@@ -59,6 +59,29 @@ test('標準入力の結果を標準出力だけに書き出す', () => {
   assert.equal(result.stderr, '')
 })
 
+test('--strict は解析警告があると全件を表示し、Markdown を出力しない', () => {
+  const sample = `61 * * * * echo skipped\n${input}\n@daily`
+  const plain = cli(sample)
+  const strict = cli(sample, '--strict')
+
+  assert.equal(plain.status, 0)
+  assert.equal(plain.stdout, expected)
+  assert.deepEqual(plain.stderr.trimEnd().split(/\r?\n/), [
+    '警告: 1 行目のスケジュールの「分」が不正です',
+    `警告: ${sample.split('\n').length} 行目にコマンドがありません`,
+  ])
+  assert.equal(strict.status, 1)
+  assert.equal(strict.stdout, '')
+  assert.equal(strict.stderr, plain.stderr)
+})
+
+test('--strict は解析警告がなければ通常の Markdown を出力する', () => {
+  const result = cli('', '--strict', file)
+  assert.equal(result.status, 0)
+  assert.equal(result.stdout, expected)
+  assert.equal(result.stderr, '')
+})
+
 test('--mask はすべての環境変数の値だけを伏せる', () => {
   const sample = [
     'DEMO_FIRST=SampleValueOne',
@@ -178,5 +201,6 @@ test('ヘルプを表示する', () => {
   assert.match(result.stdout, /--mask\s+環境変数の値だけ/)
   assert.match(result.stdout, /--active-only\s+無効なジョブ/)
   assert.match(result.stdout, /--describe\s+スケジュール/)
+  assert.match(result.stdout, /--strict\s+解析警告/)
   assert.equal(result.stderr, '')
 })
