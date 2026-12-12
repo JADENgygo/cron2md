@@ -33,6 +33,85 @@ npx https://github.com/JADENgygo/cron2md --system /etc/crontab
 
 コマンドは実行しません。環境変数の値やコマンド内の秘密情報もそのまま出力されるため、共有前に内容を確認してください。
 
+## 変換例
+
+### 入力サンプル
+
+次の内容を `crontab.txt` に保存します。
+
+```text
+SHELL=/bin/bash
+
+# 毎日午前2時にバックアップ
+0 2 * * * /opt/scripts/backup.sh
+
+# 起動時にキャッシュを作成
+@reboot /opt/scripts/cache.sh
+
+# 週次レポート
+# 0 9 * * MON /opt/scripts/report.sh
+```
+
+### 出力サンプル
+
+「使い方」の最初のコマンドを実行すると、次の Markdown が標準出力に表示されます。
+
+<table>
+<tr><th>Markdown</th><th>プレビュー</th></tr>
+<tr>
+<td valign="top">
+
+```markdown
+# Crontab
+
+## 環境変数
+
+| 変数名 | 値 |
+| --- | --- |
+| SHELL | `/bin/bash` |
+
+## ジョブ一覧
+
+| No. | 説明 | スケジュール | コマンド |
+| ---: | --- | --- | --- |
+| 1 | 毎日午前2時にバックアップ | `0 2 * * *` | `/opt/scripts/backup.sh` |
+| 2 | 起動時にキャッシュを作成 | `@reboot` | `/opt/scripts/cache.sh` |
+
+## 無効なジョブ
+
+| No. | 説明 | スケジュール | コマンド |
+| ---: | --- | --- | --- |
+| 1 | 週次レポート | `0 9 * * MON` | `/opt/scripts/report.sh` |
+```
+
+</td>
+<td valign="top">
+
+# Crontab
+
+## 環境変数
+
+| 変数名 | 値 |
+| --- | --- |
+| SHELL | `/bin/bash` |
+
+## ジョブ一覧
+
+| No. | 説明 | スケジュール | コマンド |
+| ---: | --- | --- | --- |
+| 1 | 毎日午前2時にバックアップ | `0 2 * * *` | `/opt/scripts/backup.sh` |
+| 2 | 起動時にキャッシュを作成 | `@reboot` | `/opt/scripts/cache.sh` |
+
+## 無効なジョブ
+
+| No. | 説明 | スケジュール | コマンド |
+| ---: | --- | --- | --- |
+| 1 | 週次レポート | `0 9 * * MON` | `/opt/scripts/report.sh` |
+
+</td>
+</tr>
+</table>
+
 ## 開発
 
 ```sh
