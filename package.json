@@ -1,7 +1,7 @@
 {
   "name": "cron2md",
   "version": "0.0.0",
-  "description": "Convert crontab text to GitHub Flavored Markdown",
+  "description": "crontabをMarkdown形式の表に変換するCLIツール",
   "homepage": "https://github.com/JADENgygo/cron2md#readme",
   "bugs": {
     "url": "https://github.com/JADENgygo/cron2md/issues"
