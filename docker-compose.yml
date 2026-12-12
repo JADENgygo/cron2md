@@ -1,6 +1,6 @@
 services:
   node:
-    image: node:26.15.0-trixie
+    build: .
     user: node
     working_dir: /workspace
     init: true
