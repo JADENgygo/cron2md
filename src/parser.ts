@@ -1,4 +1,4 @@
-import type { Crontab, Job } from './types'
+import type { Crontab, Job, Section } from './types'
 
 const fields: [number, number, string?][] = [
   [0, 59],
@@ -42,7 +42,8 @@ function parseJob(line: string, system: boolean, description: string[]): Job | u
 }
 
 export function parse(text: string, system = false): Crontab {
-  const result: Crontab = { system, variables: [], jobs: [], disabled: [], warnings: [] }
+  let section: Section = { variables: [], jobs: [], disabled: [] }
+  const result: Crontab = { system, sections: [section], warnings: [] }
   let description: string[] = []
   for (const [index, raw] of text.split(/\r?\n/).entries()) {
     const line = raw.trim()
@@ -54,12 +55,16 @@ export function parse(text: string, system = false): Crontab {
         description.push(content)
         continue
       }
-      result.disabled.push(job)
+      section.disabled.push(job)
     } else if (variable) {
-      result.variables.push([variable[1], variable[2]])
+      if (section.jobs.length || section.disabled.length) {
+        section = { variables: [], jobs: [], disabled: [] }
+        result.sections.push(section)
+      }
+      section.variables.push([variable[1], variable[2]])
     } else if (line) {
       const job = parseJob(line, system, description)
-      if (job) result.jobs.push(job)
+      if (job) section.jobs.push(job)
       else result.warnings.push(index + 1)
     }
     description = []

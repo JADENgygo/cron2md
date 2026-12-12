@@ -5,10 +5,14 @@ export interface Job {
   command: string
 }
 
-export interface Crontab {
-  system: boolean
+export interface Section {
   variables: [string, string][]
   jobs: Job[]
   disabled: Job[]
+}
+
+export interface Crontab {
+  system: boolean
+  sections: Section[]
   warnings: number[]
 }

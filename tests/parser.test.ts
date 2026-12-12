@@ -6,10 +6,10 @@ test('環境変数、連続コメント、タブ、無効行', () => {
   const data = parse(
     'SHELL = /bin/sh\r\n# one\n# two\n*/5\t0,3 1-5 JAN MON-FRI echo  hi # ok\n# @daily date',
   )
-  assert.deepEqual(data.variables, [['SHELL', '/bin/sh']])
-  assert.deepEqual(data.jobs[0].description, ['one', 'two'])
-  assert.equal(data.jobs[0].command, 'echo  hi # ok')
-  assert.equal(data.disabled[0].command, 'date')
+  assert.deepEqual(data.sections[0].variables, [['SHELL', '/bin/sh']])
+  assert.deepEqual(data.sections[0].jobs[0].description, ['one', 'two'])
+  assert.equal(data.sections[0].jobs[0].command, 'echo  hi # ok')
+  assert.equal(data.sections[0].disabled[0].command, 'date')
 })
 
 test('システム形式のユーザー列と不正行', () => {
@@ -19,7 +19,7 @@ test('システム形式のユーザー列と不正行', () => {
   )
   assert.deepEqual(data.warnings, [2, 3])
   assert.deepEqual(
-    data.jobs.map((j) => j.user),
+    data.sections[0].jobs.map((j) => j.user),
     ['root', 'nobody'],
   )
 })
@@ -27,9 +27,7 @@ test('システム形式のユーザー列と不正行', () => {
 test('空入力はジョブも警告も返さない', () => {
   assert.deepEqual(parse(''), {
     system: false,
-    variables: [],
-    jobs: [],
-    disabled: [],
+    sections: [{ variables: [], jobs: [], disabled: [] }],
     warnings: [],
   })
 })
@@ -50,7 +48,7 @@ fields.forEach(({ name, min, max }, index) => {
     const data = parse(`${schedule} date`)
     const valid = value === min || value === max
     assert.deepEqual(
-      data.jobs.map((job) => job.schedule),
+      data.sections[0].jobs.map((job) => job.schedule),
       valid ? [schedule] : [],
     )
     assert.deepEqual(data.warnings, valid ? [] : [1])
@@ -68,6 +66,27 @@ test.each([
   '@hourly',
 ])('%s を認識する', (schedule) => {
   const data = parse(`${schedule} date`)
-  assert.deepEqual(data.jobs, [{ schedule, command: 'date', description: [] }])
+  assert.deepEqual(data.sections[0].jobs, [{ schedule, command: 'date', description: [] }])
   assert.deepEqual(data.warnings, [])
+})
+
+test('初回定義前のジョブと連続する変数、再定義を順に保持する', () => {
+  const data = parse(
+    '@daily before\nSHELL=/bin/sh\nMAILTO=team1\n@daily one\nMAILTO=team2\n@daily two',
+  )
+  assert.deepEqual(
+    data.sections.map((s) => s.variables),
+    [
+      [],
+      [
+        ['SHELL', '/bin/sh'],
+        ['MAILTO', 'team1'],
+      ],
+      [['MAILTO', 'team2']],
+    ],
+  )
+  assert.deepEqual(
+    data.sections.map((s) => s.jobs.map((j) => j.command)),
+    [['before'], ['one'], ['two']],
+  )
 })

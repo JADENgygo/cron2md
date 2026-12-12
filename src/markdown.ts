@@ -20,13 +20,9 @@ export function markdown(data: Crontab) {
     lines.push(`| ${cells.join(' | ')} |`)
   }
 
-  if (data.variables.length) {
-    lines.push('## 環境変数', '', '| 変数名 | 値 |', '| --- | --- |')
-    for (const [name, value] of data.variables) row([name, code(value)])
-    lines.push('')
-  }
-
-  function table(title: string, jobs: Job[]) {
+  let activeNumber = 0
+  let disabledNumber = 0
+  function table(title: string, jobs: Job[], offset: number) {
     lines.push(`## ${title}`, '')
     const headers = ['No.', '説明', 'スケジュール']
     if (data.system) headers.push('ユーザー')
@@ -35,7 +31,7 @@ export function markdown(data: Crontab) {
     row(headers.map((_, i) => (i ? '---' : '---:')))
     jobs.forEach((job, i) => {
       const cells = [
-        String(i + 1),
+        String(offset + i + 1),
         job.description.map(escapeText).join('<br>'),
         code(job.schedule),
       ]
@@ -45,7 +41,22 @@ export function markdown(data: Crontab) {
     lines.push('')
   }
 
-  table('ジョブ一覧', data.jobs)
-  if (data.disabled.length) table('無効なジョブ', data.disabled)
+  for (const [index, { variables, jobs, disabled }] of data.sections.entries()) {
+    if (index > 0) lines.push('---', '')
+    if (variables.length) {
+      lines.push('## 環境変数', '', '| 変数名 | 値 |', '| --- | --- |')
+      for (const [name, value] of variables) row([name, code(value)])
+      lines.push('')
+    }
+
+    if (jobs.length || data.sections.length === 1) {
+      table('ジョブ一覧', jobs, activeNumber)
+      activeNumber += jobs.length
+    }
+    if (disabled.length) {
+      table('無効なジョブ', disabled, disabledNumber)
+      disabledNumber += disabled.length
+    }
+  }
   return lines.join('\n')
 }
