@@ -9,13 +9,13 @@ crontab を GitHub Flavored Markdown の表に変換します。
 テキストファイルを変換して表示します。
 
 ```sh
-npx https://github.com/JADENgygo/cron2md crontab.txt
+npx 'https://github.com/JADENgygo/cron2md#v0.1.0' crontab.txt
 ```
 
 現在のユーザーの crontab を Markdown ファイルに保存します。
 
 ```sh
-crontab -l | npx https://github.com/JADENgygo/cron2md > crontab.md
+crontab -l | npx 'https://github.com/JADENgygo/cron2md#v0.1.0' > crontab.md
 ```
 
 > `crontab -l` が失敗しても、既存の `crontab.md` が上書きされる場合があります。
@@ -23,7 +23,7 @@ crontab -l | npx https://github.com/JADENgygo/cron2md > crontab.md
 システムの crontab を変換して表示します。
 
 ```sh
-npx https://github.com/JADENgygo/cron2md --system /etc/crontab
+npx 'https://github.com/JADENgygo/cron2md#v0.1.0' --system /etc/crontab
 ```
 
 ファイルを省略するか `-` を指定すると標準入力を読み込みます。
@@ -43,7 +43,7 @@ npx https://github.com/JADENgygo/cron2md --system /etc/crontab
 `--mask` を指定すると、空の値も含めて環境変数の値をすべて `［非表示］` に置き換えます。省略すると元の値を表示します。
 
 ```sh
-npx https://github.com/JADENgygo/cron2md --mask crontab.txt
+npx 'https://github.com/JADENgygo/cron2md#v0.1.0' --mask crontab.txt
 ```
 
 変数名、コマンド、説明はそのまま表示します。コマンドや説明に秘密情報が含まれていないか、共有前に確認してください。
@@ -54,7 +54,7 @@ npx https://github.com/JADENgygo/cron2md --mask crontab.txt
 有効なジョブが0件の場合は、空のジョブ一覧を表示します。
 
 ```sh
-npx https://github.com/JADENgygo/cron2md --active-only crontab.txt
+npx 'https://github.com/JADENgygo/cron2md#v0.1.0' --active-only crontab.txt
 ```
 
 ### スケジュールに日本語の説明を添える
@@ -62,7 +62,7 @@ npx https://github.com/JADENgygo/cron2md --active-only crontab.txt
 `--describe` を指定すると、スケジュール欄に元の式と日本語の説明を表示します。
 
 ```sh
-npx https://github.com/JADENgygo/cron2md --describe crontab.txt
+npx 'https://github.com/JADENgygo/cron2md#v0.1.0' --describe crontab.txt
 ```
 
 毎日・毎時の指定、曜日の範囲、複数の時刻、刻み幅、`@daily` などの特殊スケジュールに対応します。日付と曜日の組み合わせは Cronie の規則で説明します。
@@ -73,7 +73,7 @@ npx https://github.com/JADENgygo/cron2md --describe crontab.txt
 `--strict` を指定すると、解析警告が1件でもある場合に、すべての警告を標準エラーに表示します。Markdown は出力せず、終了コード 1 を返します。警告がなければ通常どおり変換します。
 
 ```sh
-npx https://github.com/JADENgygo/cron2md --strict crontab.txt
+npx 'https://github.com/JADENgygo/cron2md#v0.1.0' --strict crontab.txt
 ```
 
 > `>` で既存のファイルにリダイレクトすると、変換が失敗してもファイルは空になります。
@@ -83,7 +83,7 @@ npx https://github.com/JADENgygo/cron2md --strict crontab.txt
 `--title TEXT` で Markdown の先頭見出しを指定できます。省略した場合は `Crontab` と表示します。
 
 ```sh
-npx https://github.com/JADENgygo/cron2md --title '本番サーバーの定期処理' crontab.txt
+npx 'https://github.com/JADENgygo/cron2md#v0.1.0' --title '本番サーバーの定期処理' crontab.txt
 ```
 
 タイトルの前後の空白は取り除きます。空の値、空白だけの値、改行を含む値はエラーになります。Markdown 記号は文字として表示します。URL は閲覧環境によって自動でリンクになることがあります。
