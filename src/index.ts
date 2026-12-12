@@ -1,0 +1,32 @@
+#!/usr/bin/env node
+import { readFileSync } from 'node:fs'
+import { parseArgs } from 'node:util'
+import { parse } from './parser'
+import { markdown } from './markdown'
+
+const help = [
+  'Usage: cron2md [--system] [FILE|-]',
+  '  FILE      ファイル省略時または - で標準入力を読み込みます',
+  '  --system  ユーザー名を含むシステム crontab を読み込みます',
+  '  -h, --help  ヘルプを表示します'
+].join('\n')
+
+function main() {
+  const { values, positionals } = parseArgs({
+    options: { system: { type: 'boolean' }, help: { type: 'boolean', short: 'h' } },
+    allowPositionals: true
+  })
+  if (values.help) return console.log(help)
+  if (positionals.length > 1) throw new Error(help)
+  const [file = '-'] = positionals
+  const data = parse(readFileSync(file === '-' ? 0 : file, 'utf8'), values.system)
+  for (const line of data.warnings) console.error('警告: ' + line + ' 行目を解析できませんでした')
+  process.stdout.write(markdown(data))
+}
+
+try {
+  main()
+} catch (error) {
+  console.error(error instanceof Error ? error.message : String(error))
+  process.exitCode = 1
+}

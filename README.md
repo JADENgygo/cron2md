@@ -1,1 +1,31 @@
 # cron2md
+
+crontab を GitHub Flavored Markdown の表に変換します。
+
+## 使い方
+
+```sh
+npx https://github.com/JADENgygo/cron2md crontab.txt
+crontab -l | npx https://github.com/JADENgygo/cron2md > crontab.md
+npx https://github.com/JADENgygo/cron2md --system /etc/crontab
+```
+
+ファイルを省略するか `-` を指定すると標準入力を読み込みます。
+`--system` はスケジュールの直後にユーザー名がある形式用です。`--help` で使い方を表示します。
+
+- 5 フィールド形式と `@daily` や `@reboot` などの特殊形式を扱います。cron 実装固有の拡張構文や厳密な実行可否の検証には対応していません。
+- ジョブ直前の連続したコメントを説明に使います。空行で区切ったコメントは出力しません。コメントアウトされたジョブと環境変数は別の表にまとめます。
+- 解析できない行は標準エラーに行番号を出してスキップします（終了コード 0）。引数や読み込みのエラーは終了コード 1 です。
+- コマンドは実行しません。環境変数の値やコマンド内の秘密情報もそのまま出力されるため、共有前に内容を確認してください。
+
+## 開発
+
+```sh
+npm ci
+npx tsx src/index.ts crontab.txt
+npm run typecheck
+npm test
+npm run build
+```
+
+GitHub 経由の実行にはビルド済みの `dist/index.js` を使用します。変更時は再ビルドして成果物もコミットしてください。

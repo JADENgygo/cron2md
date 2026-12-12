@@ -1,7 +1,7 @@
 {
   "name": "cron2md",
   "version": "0.0.0",
-  "description": "",
+  "description": "Convert crontab text to GitHub Flavored Markdown",
   "homepage": "https://github.com/JADENgygo/cron2md#readme",
   "bugs": {
     "url": "https://github.com/JADENgygo/cron2md/issues"
@@ -13,8 +13,22 @@
   "license": "MIT",
   "author": "JADENgygo",
   "type": "module",
-  "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
-  }
+    "test": "tsx --test tests/*.test.ts",
+    "dev": "tsx src/index.ts",
+    "typecheck": "tsc --noEmit",
+    "build": "esbuild src/index.ts --bundle --platform=node --format=esm --target=esnext --minify-whitespace --legal-comments=none --outfile=dist/index.js"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  },
+  "bin": {
+    "cron2md": "dist/index.js"
+  },
+  "files": [
+    "dist"
+  ]
 }
