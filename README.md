@@ -47,6 +47,15 @@ npx https://github.com/JADENgygo/cron2md --mask crontab.txt
 
 変数名、コマンド、説明はそのまま表示します。コマンドや説明に秘密情報が含まれていないか、共有前に確認してください。
 
+### 有効なジョブだけを表示する
+
+`--active-only` を指定すると、無効なジョブの表を省略します。環境変数は定義順に表示します。
+有効なジョブが0件の場合は、空のジョブ一覧を表示します。
+
+```sh
+npx https://github.com/JADENgygo/cron2md --active-only crontab.txt
+```
+
 ## 変換例
 
 ### 入力サンプル

@@ -91,6 +91,42 @@ test('--mask はすべての環境変数の値だけを伏せる', () => {
   )
 })
 
+test('--active-only は無効なジョブを省き、有効なジョブと環境変数の順序を保つ', () => {
+  const sample = [
+    '# @reboot echo hidden-before',
+    'MAILTO=first',
+    '@daily echo first',
+    '# @hourly echo hidden',
+    'MAILTO=second',
+    '@daily echo second',
+  ].join('\n')
+  const active = cli(sample, '--active-only')
+  assert.equal(active.status, 0)
+  assert.equal(active.stderr, '')
+  assert.doesNotMatch(active.stdout, /無効なジョブ|echo hidden/)
+  assert.deepEqual(active.stdout.match(/^## グループ \d+$/gm), ['## グループ 1', '## グループ 2'])
+  assert.match(
+    active.stdout,
+    /\| `MAILTO` \| `first` \|[\s\S]*\| 1 \|.*`echo first`[\s\S]*\| `MAILTO` \| `second` \|[\s\S]*\| 2 \|.*`echo second`/,
+  )
+  const plain = cli(sample)
+  assert.equal(plain.status, 0)
+  assert.match(plain.stdout, /無効なジョブ[\s\S]*`echo hidden-before`[\s\S]*`echo hidden`/)
+  const masked = cli(sample, '--active-only', '--mask')
+  assert.equal(masked.status, 0)
+  assert.equal(
+    masked.stdout,
+    active.stdout.replace(/(\| `MAILTO` \| )`(?:first|second)`/g, '$1`［非表示］`'),
+  )
+})
+
+test('--active-only は有効なジョブが0件なら空のジョブ一覧を表示する', () => {
+  const active = cli('# @daily echo hidden', '--active-only')
+  assert.equal(active.status, 0)
+  assert.equal(active.stderr, '')
+  assert.equal(active.stdout, cli('').stdout)
+})
+
 test('空入力では空のジョブ一覧を出力する', () => {
   const result = cli('')
   assert.equal(result.status, 0)
@@ -117,5 +153,6 @@ test('ヘルプを表示する', () => {
   assert.equal(result.status, 0)
   assert.match(result.stdout, /--system/)
   assert.match(result.stdout, /--mask\s+環境変数の値だけ/)
+  assert.match(result.stdout, /--active-only\s+無効なジョブ/)
   assert.equal(result.stderr, '')
 })
