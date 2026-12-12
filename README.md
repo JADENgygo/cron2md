@@ -220,3 +220,4 @@ npm run build
 GitHub 経由の実行にはビルド済みの `dist/index.js` を使用します。変更時は再ビルドして成果物もコミットしてください。
 
 コードを整形するには `npm run format` を実行します。CI では TypeScript の型チェック、Biome のリントと整形チェック、textlint による文書の検査、Vitest のテストを実行します。
+CI はビルド後に配布用の `dist/index.js` でも CLI テストを実行します。

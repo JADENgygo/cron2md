@@ -27,3 +27,7 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: git diff --exit-code -- dist/index.js
+      - name: Test distribution CLI
+        run: npm test -- tests/cli.test.ts
+        env:
+          CRON2MD_TEST_DIST: '1'

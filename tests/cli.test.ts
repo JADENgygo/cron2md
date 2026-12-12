@@ -2,14 +2,27 @@ import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { test } from 'vitest'
 import { readFileSync } from 'node:fs'
+
+const testDist = process.env.CRON2MD_TEST_DIST === '1'
+const runBinDirectly = testDist && process.platform !== 'win32'
+const executable = runBinDirectly ? './dist/index.js' : process.execPath
+const entryArgs = runBinDirectly
+  ? []
+  : testDist
+    ? ['dist/index.js']
+    : ['--import', 'tsx', 'src/index.ts']
+
 function cli(input: string, ...args: string[]) {
-  return spawnSync(process.execPath, ['--import', 'tsx', 'src/index.ts', ...args], {
+  const result = spawnSync(executable, [...entryArgs, ...args], {
     input,
     encoding: 'utf8',
   })
+  if (result.error) throw result.error
+  return result
 }
 
 const file = 'tests/fixtures/crontab.txt'
+const input = readFileSync(file, 'utf8')
 const expected = readFileSync('tests/fixtures/expected.md.txt', 'utf8')
 
 test('ファイル入力の結果を標準出力だけに書き出す', () => {
@@ -20,10 +33,17 @@ test('ファイル入力の結果を標準出力だけに書き出す', () => {
 })
 
 test('標準入力と警告を分離する', () => {
-  const result = cli(`bad\n${readFileSync(file, 'utf8')}`)
+  const result = cli(`bad\n${input}`)
   assert.equal(result.status, 0)
   assert.match(result.stderr, /1 行目/)
   assert.equal(result.stdout, expected)
+})
+
+test('標準入力の結果を標準出力だけに書き出す', () => {
+  const result = cli(input)
+  assert.equal(result.status, 0)
+  assert.equal(result.stdout, expected)
+  assert.equal(result.stderr, '')
 })
 
 test('空入力では空のジョブ一覧を出力する', () => {
