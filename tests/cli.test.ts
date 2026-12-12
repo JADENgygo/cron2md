@@ -203,6 +203,30 @@ test.each([
   assert.match(result.stderr, message)
 })
 
+test.each([
+  ['  本番サーバーの定期処理  ', '# 本番サーバーの定期処理'],
+  ['**本番** [確認] # <tag>', '# \\*\\*本番\\*\\* \\[確認\\] \\# \\<tag\\>'],
+  ['https://example.com', '# https\\:\\/\\/example\\.com'],
+])('--title %s は先頭見出しだけを変更する', (title, heading) => {
+  const result = cli(input, '--title', title)
+  assert.equal(result.status, 0)
+  assert.equal(
+    result.stdout,
+    expected.replace(/^# Crontab/, () => heading),
+  )
+  assert.equal(result.stderr, '')
+})
+
+test.each(['', '   ', '1行目\n2行目', '1行目\r2行目', '1行目\u20282行目'])(
+  '--title は空の値や改行を含む値を拒否する: %j',
+  (title) => {
+    const result = cli(input, '--title', title)
+    assert.equal(result.status, 1)
+    assert.equal(result.stdout, '')
+    assert.equal(result.stderr.trim(), '--title に空の値、空白だけの値、改行は指定できません')
+  },
+)
+
 test('ヘルプを表示する', () => {
   const result = cli('', '--help')
   assert.equal(result.status, 0)
@@ -211,5 +235,6 @@ test('ヘルプを表示する', () => {
   assert.match(result.stdout, /--active-only\s+無効なジョブ/)
   assert.match(result.stdout, /--describe\s+スケジュール/)
   assert.match(result.stdout, /--strict\s+解析警告/)
+  assert.match(result.stdout, /--title TEXT\s+Markdown の先頭見出し/)
   assert.equal(result.stderr, '')
 })

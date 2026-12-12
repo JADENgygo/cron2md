@@ -19,13 +19,14 @@ interface MarkdownOptions {
   maskVariables?: boolean
   activeOnly?: boolean
   describe?: boolean
+  title?: string
 }
 
 export function markdown(
   data: Crontab,
-  { maskVariables, activeOnly, describe }: MarkdownOptions = {},
+  { maskVariables, activeOnly, describe, title = 'Crontab' }: MarkdownOptions = {},
 ) {
-  const lines = ['# Crontab', '']
+  const lines = [`# ${escapeText(title)}`, '']
   const sections = activeOnly
     ? data.sections.filter(({ variables, jobs }) => variables.length || jobs.length)
     : data.sections

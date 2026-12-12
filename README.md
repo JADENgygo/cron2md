@@ -78,6 +78,16 @@ npx https://github.com/JADENgygo/cron2md --strict crontab.txt
 
 > `>` で既存のファイルにリダイレクトすると、変換が失敗してもファイルは空になります。
 
+### タイトルを指定する
+
+`--title TEXT` で Markdown の先頭見出しを指定できます。省略した場合は `Crontab` と表示します。
+
+```sh
+npx https://github.com/JADENgygo/cron2md --title '本番サーバーの定期処理' crontab.txt
+```
+
+タイトルの前後の空白は取り除きます。空の値、空白だけの値、改行を含む値はエラーになります。Markdown 記号は文字として表示します。URL は閲覧環境によって自動でリンクになることがあります。
+
 ## 変換例
 
 ### 入力サンプル
