@@ -1,131 +1,138 @@
-import assert from 'node:assert/strict'
-import { test } from 'vitest'
-import { parse } from '../src/parser'
+import assert from "node:assert/strict";
+import { test } from "vitest";
+import { parse } from "../src/parser";
 
-test('環境変数、連続コメント、タブ、無効行', () => {
+test("環境変数、連続コメント、タブ、無効行", () => {
   const data = parse(
-    'SHELL = /bin/sh\r\n# one\n# two\n*/5\t0,3 1-5 JAN MON-FRI echo  hi # ok\n# @daily date',
-  )
-  assert.deepEqual(data.sections[0].variables, [['SHELL', '/bin/sh']])
-  assert.deepEqual(data.sections[0].jobs[0].description, ['one', 'two'])
-  assert.equal(data.sections[0].jobs[0].command, 'echo  hi # ok')
-  assert.equal(data.sections[0].disabled[0].command, 'date')
-})
+    "SHELL = /bin/sh\r\n# one\n# two\n*/5\t0,3 1-5 JAN MON-FRI echo  hi # ok\n# @daily date",
+  );
+  assert.deepEqual(data.sections[0].variables, [["SHELL", "/bin/sh"]]);
+  assert.deepEqual(data.sections[0].jobs[0].description, ["one", "two"]);
+  assert.equal(data.sections[0].jobs[0].command, "echo  hi # ok");
+  assert.equal(data.sections[0].disabled[0].command, "date");
+});
 
 test.each([
-  '# @unknown /scripts/old-job.sh',
-  '# @unknown ./old-job.sh',
-  '# @daily',
-  '# 61 2 * * MON-FRI /scripts/old-job.sh',
-  '# */0 2 * JAN MON /scripts/old-job.sh',
-])('解析できないジョブ形式のコメントを区切りとして扱う: %s', (comment) => {
-  const data = parse(`# 前の説明\n${comment}\n# 次の説明\n@daily date`)
-  assert.deepEqual(data.sections[0].jobs[0].description, ['次の説明'])
-  assert.deepEqual(data.sections[0].disabled, [])
-  assert.deepEqual(data.warnings, [])
-})
+  "# @unknown /scripts/old-job.sh",
+  "# @unknown ./old-job.sh",
+  "# @daily",
+  "# 61 2 * * MON-FRI /scripts/old-job.sh",
+  "# */0 2 * JAN MON /scripts/old-job.sh",
+])("解析できないジョブ形式のコメントを区切りとして扱う: %s", (comment) => {
+  const data = parse(`# 前の説明\n${comment}\n# 次の説明\n@daily date`);
+  assert.deepEqual(data.sections[0].jobs[0].description, ["次の説明"]);
+  assert.deepEqual(data.sections[0].disabled, []);
+  assert.deepEqual(data.warnings, []);
+});
 
-test('通常のコメントと有効な書式の無効ジョブを引き続き読み取る', () => {
+test("通常のコメントと有効な書式の無効ジョブを引き続き読み取る", () => {
   const data = parse(
-    '# @team review requested\n# @unknown echo hi\n# 予定を毎日確認する\n@daily date\n# 古い処理\n# @hourly date',
-  )
+    "# @team review requested\n# @unknown echo hi\n# 予定を毎日確認する\n@daily date\n# 古い処理\n# @hourly date",
+  );
   assert.deepEqual(data.sections[0].jobs[0].description, [
-    '@team review requested',
-    '@unknown echo hi',
-    '予定を毎日確認する',
-  ])
+    "@team review requested",
+    "@unknown echo hi",
+    "予定を毎日確認する",
+  ]);
   assert.deepEqual(data.sections[0].disabled, [
-    { schedule: '@hourly', command: 'date', description: ['古い処理'] },
-  ])
-})
+    { schedule: "@hourly", command: "date", description: ["古い処理"] },
+  ]);
+});
 
-test('システム形式ではユーザー名の後のパスを判定に使う', () => {
-  const data = parse('# @unknown root /scripts/old-job.sh\n@daily root date', true)
-  assert.deepEqual(data.sections[0].jobs[0].description, [])
-  assert.deepEqual(data.warnings, [])
-})
-
-test('システム形式のユーザー列と不正行', () => {
+test("システム形式ではユーザー名の後のパスを判定に使う", () => {
   const data = parse(
-    '@reboot root echo ok\n60 * * * * root date\n@weekly root\n0 0 * * * nobody date',
+    "# @unknown root /scripts/old-job.sh\n@daily root date",
     true,
-  )
+  );
+  assert.deepEqual(data.sections[0].jobs[0].description, []);
+  assert.deepEqual(data.warnings, []);
+});
+
+test("システム形式のユーザー列と不正行", () => {
+  const data = parse(
+    "@reboot root echo ok\n60 * * * * root date\n@weekly root\n0 0 * * * nobody date",
+    true,
+  );
   assert.deepEqual(data.warnings, [
-    { line: 2, reason: 'のスケジュールの「分」が不正です' },
-    { line: 3, reason: 'にユーザー名とコマンドが必要です' },
-  ])
+    { line: 2, reason: "のスケジュールの「分」が不正です" },
+    { line: 3, reason: "にユーザー名とコマンドが必要です" },
+  ]);
   assert.deepEqual(
     data.sections[0].jobs.map((j) => j.user),
-    ['root', 'nobody'],
-  )
-})
+    ["root", "nobody"],
+  );
+});
 
-test('空入力はジョブも警告も返さない', () => {
-  assert.deepEqual(parse(''), {
+test("空入力はジョブも警告も返さない", () => {
+  assert.deepEqual(parse(""), {
     system: false,
     sections: [{ variables: [], jobs: [], disabled: [] }],
     warnings: [],
-  })
-})
+  });
+});
 
 const fields = [
-  { name: '分', min: 0, max: 59 },
-  { name: '時', min: 0, max: 23 },
-  { name: '日', min: 1, max: 31 },
-  { name: '月', min: 1, max: 12 },
-  { name: '曜日', min: 0, max: 7 },
-]
+  { name: "分", min: 0, max: 59 },
+  { name: "時", min: 0, max: 23 },
+  { name: "日", min: 1, max: 31 },
+  { name: "月", min: 1, max: 12 },
+  { name: "曜日", min: 0, max: 7 },
+];
 
 fields.forEach(({ name, min, max }, index) => {
   test.each([min, max, min - 1, max + 1])(`${name} が %i の場合`, (value) => {
-    const parts = ['*', '*', '*', '*', '*']
-    parts[index] = String(value)
-    const schedule = parts.join(' ')
-    const data = parse(`${schedule} date`)
-    const valid = value === min || value === max
+    const parts = ["*", "*", "*", "*", "*"];
+    parts[index] = String(value);
+    const schedule = parts.join(" ");
+    const data = parse(`${schedule} date`);
+    const valid = value === min || value === max;
     assert.deepEqual(
       data.sections[0].jobs.map((job) => job.schedule),
       valid ? [schedule] : [],
-    )
+    );
     assert.deepEqual(
       data.warnings,
-      valid ? [] : [{ line: 1, reason: `のスケジュールの「${name}」が不正です` }],
-    )
-  })
-})
+      valid
+        ? []
+        : [{ line: 1, reason: `のスケジュールの「${name}」が不正です` }],
+    );
+  });
+});
 
 test.each([
-  '@reboot',
-  '@yearly',
-  '@annually',
-  '@monthly',
-  '@weekly',
-  '@daily',
-  '@midnight',
-  '@hourly',
-])('%s を認識する', (schedule) => {
-  const data = parse(`${schedule} date`)
-  assert.deepEqual(data.sections[0].jobs, [{ schedule, command: 'date', description: [] }])
-  assert.deepEqual(data.warnings, [])
-})
+  "@reboot",
+  "@yearly",
+  "@annually",
+  "@monthly",
+  "@weekly",
+  "@daily",
+  "@midnight",
+  "@hourly",
+])("%s を認識する", (schedule) => {
+  const data = parse(`${schedule} date`);
+  assert.deepEqual(data.sections[0].jobs, [
+    { schedule, command: "date", description: [] },
+  ]);
+  assert.deepEqual(data.warnings, []);
+});
 
-test('初回定義前のジョブと連続する変数、再定義を順に保持する', () => {
+test("初回定義前のジョブと連続する変数、再定義を順に保持する", () => {
   const data = parse(
-    '@daily before\nSHELL=/bin/sh\nMAILTO=team1\n@daily one\nMAILTO=team2\n@daily two',
-  )
+    "@daily before\nSHELL=/bin/sh\nMAILTO=team1\n@daily one\nMAILTO=team2\n@daily two",
+  );
   assert.deepEqual(
     data.sections.map((s) => s.variables),
     [
       [],
       [
-        ['SHELL', '/bin/sh'],
-        ['MAILTO', 'team1'],
+        ["SHELL", "/bin/sh"],
+        ["MAILTO", "team1"],
       ],
-      [['MAILTO', 'team2']],
+      [["MAILTO", "team2"]],
     ],
-  )
+  );
   assert.deepEqual(
     data.sections.map((s) => s.jobs.map((j) => j.command)),
-    [['before'], ['one'], ['two']],
-  )
-})
+    [["before"], ["one"], ["two"]],
+  );
+});
