@@ -121,9 +121,10 @@ npm run typecheck
 npm test
 npm run lint
 npm run format:check
+npm run lint:docs
 npm run build
 ```
 
 GitHub 経由の実行にはビルド済みの `dist/index.js` を使用します。変更時は再ビルドして成果物もコミットしてください。
 
-コードを整形するには `npm run format` を実行します。CI では Biome のリントと整形チェック、Vitest のテストを実行します。
+コードを整形するには `npm run format` を実行します。CI では TypeScript の型チェック、Biome のリントと整形チェック、textlint による文書の検査、Vitest のテストを実行します。

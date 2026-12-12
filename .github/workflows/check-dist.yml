@@ -20,8 +20,10 @@ jobs:
           cache: npm
       - run: git ls-files --error-unmatch dist/index.js
       - run: npm ci
+      - run: npm run typecheck
       - run: npm run lint
       - run: npm run format:check
+      - run: npm run lint:docs
       - run: npm test
       - run: npm run build
       - run: git diff --exit-code -- dist/index.js
