@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import test from 'node:test'
+import { test } from 'vitest'
 import { parse } from '../src/parser'
 import { markdown } from '../src/markdown'
 
 test('環境変数、連続コメント、タブ、無効行', () => {
-  const data = parse('SHELL = /bin/sh\r\n# one\n# two\n*/5\t0,3 1-5 JAN MON-FRI echo  hi # ok\n# @daily date')
+  const data = parse(
+    'SHELL = /bin/sh\r\n# one\n# two\n*/5\t0,3 1-5 JAN MON-FRI echo  hi # ok\n# @daily date',
+  )
   assert.deepEqual(data.variables, [['SHELL', '/bin/sh']])
   assert.deepEqual(data.jobs[0].description, ['one', 'two'])
   assert.equal(data.jobs[0].command, 'echo  hi # ok')
@@ -14,9 +16,15 @@ test('環境変数、連続コメント、タブ、無効行', () => {
 })
 
 test('システム形式のユーザー列と不正行', () => {
-  const data = parse('@reboot root echo ok\n60 * * * * root date\n@weekly root\n0 0 * * * nobody date', true)
+  const data = parse(
+    '@reboot root echo ok\n60 * * * * root date\n@weekly root\n0 0 * * * nobody date',
+    true,
+  )
   assert.deepEqual(data.warnings, [2, 3])
-  assert.deepEqual(data.jobs.map(j => j.user), ['root', 'nobody'])
+  assert.deepEqual(
+    data.jobs.map((j) => j.user),
+    ['root', 'nobody'],
+  )
   assert.ok(markdown(data).includes('ユーザー'))
 })
 
@@ -27,7 +35,10 @@ test('Markdown の表とコード区間を保つ', () => {
 })
 
 function cli(input: string, ...args: string[]) {
-  return spawnSync(process.execPath, ['--import', 'tsx', 'src/index.ts', ...args], { input, encoding: 'utf8' })
+  return spawnSync(process.execPath, ['--import', 'tsx', 'src/index.ts', ...args], {
+    input,
+    encoding: 'utf8',
+  })
 }
 
 test('標準入力と警告を分離する', () => {

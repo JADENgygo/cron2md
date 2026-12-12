@@ -11,3 +11,8 @@
 ## 設計判断の記録
 
 - アーキテクチャ上の重要な意思決定を行う際は、ADR（Architecture Decision Record）を Markdown 形式で `docs/adr.md` に作成する。
+
+## テストとコード整形
+
+- テストには Vitest を使用する。
+- リントとフォーマットには Biome を使用する。

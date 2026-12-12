@@ -1,23 +1,28 @@
 import type { Crontab, Job } from './types'
 
 const fields: [number, number, string?][] = [
-  [0, 59], [0, 23], [1, 31],
+  [0, 59],
+  [0, 23],
+  [1, 31],
   [1, 12, 'jan feb mar apr may jun jul aug sep oct nov dec'],
-  [0, 7, 'sun mon tue wed thu fri sat']
+  [0, 7, 'sun mon tue wed thu fri sat'],
 ]
 
 function validField(value: string, index: number) {
   const [min, max, names] = fields[index]
-  return value.split(',').every(part => {
+  return value.split(',').every((part) => {
     const [range, step, ...extra] = part.split('/')
     if (extra.length || (step !== undefined && !/^\d+$/.test(step))) return false
     if (step !== undefined && Number(step) === 0) return false
     if (range === '*') return true
     const ends = range.split('-')
-    return ends.length <= 2 && ends.every(end =>
-      /^\d+$/.test(end)
-        ? Number(end) >= min && Number(end) <= max
-        : names?.split(' ').includes(end.toLowerCase())
+    return (
+      ends.length <= 2 &&
+      ends.every((end) =>
+        /^\d+$/.test(end)
+          ? Number(end) >= min && Number(end) <= max
+          : names?.split(' ').includes(end.toLowerCase()),
+      )
     )
   })
 }

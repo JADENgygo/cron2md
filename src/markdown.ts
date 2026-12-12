@@ -11,13 +11,13 @@ function code(value: string) {
 }
 
 function escapeText(value: string) {
-  return value.replace(/[!-/:-@\[-`{-~]/g, '\\$&')
+  return value.replace(/[!-/:-@[-`{-~]/g, '\\$&')
 }
 
 export function markdown(data: Crontab) {
   const lines = ['# Crontab', '']
   function row(cells: string[]) {
-    lines.push('| ' + cells.join(' | ') + ' |')
+    lines.push(`| ${cells.join(' | ')} |`)
   }
 
   if (data.variables.length) {
@@ -27,14 +27,18 @@ export function markdown(data: Crontab) {
   }
 
   function table(title: string, jobs: Job[]) {
-    lines.push('## ' + title, '')
+    lines.push(`## ${title}`, '')
     const headers = ['No.', '説明', 'スケジュール']
     if (data.system) headers.push('ユーザー')
     headers.push('コマンド')
     row(headers)
-    row(headers.map((_, i) => i ? '---' : '---:'))
+    row(headers.map((_, i) => (i ? '---' : '---:')))
     jobs.forEach((job, i) => {
-      const cells = [String(i + 1), job.description.map(escapeText).join('<br>'), code(job.schedule)]
+      const cells = [
+        String(i + 1),
+        job.description.map(escapeText).join('<br>'),
+        code(job.schedule),
+      ]
       if (data.system) cells.push(code(job.user ?? ''))
       row([...cells, code(job.command)])
     })
