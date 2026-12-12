@@ -14,7 +14,7 @@ function escapeText(value: string) {
   return value.replace(/[!-/:-@[-`{-~]/g, '\\$&')
 }
 
-export function markdown(data: Crontab) {
+export function markdown(data: Crontab, maskVariables = false) {
   const lines = ['# Crontab', '']
   const grouped = data.sections.length > 1
   const tableHeading = grouped ? '###' : '##'
@@ -47,7 +47,9 @@ export function markdown(data: Crontab) {
     if (grouped) lines.push(`## グループ ${index + 1}`, '')
     if (variables.length) {
       lines.push(`${tableHeading} 環境変数`, '', '| 変数名 | 値 |', '| --- | --- |')
-      for (const [name, value] of variables) row([code(name), code(value)])
+      for (const [name, value] of variables) {
+        row([code(name), code(maskVariables ? '［非表示］' : value)])
+      }
       lines.push('')
     }
 

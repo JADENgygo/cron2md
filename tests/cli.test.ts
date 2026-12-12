@@ -59,6 +59,38 @@ test('標準入力の結果を標準出力だけに書き出す', () => {
   assert.equal(result.stderr, '')
 })
 
+test('--mask はすべての環境変数の値だけを伏せる', () => {
+  const sample = [
+    'DEMO_FIRST=SampleValueOne',
+    '# Run the active job',
+    '@daily echo active',
+    '# Run the disabled job',
+    '# @hourly echo disabled',
+    'DEMO_SECOND=SampleValueTwo',
+    'DEMO_EMPTY=',
+    '61 * * * * echo skipped',
+    '@weekly echo next',
+  ].join('\n')
+  const masked = cli(sample, '--mask')
+  const plain = cli(sample)
+
+  assert.equal(masked.status, 0)
+  assert.equal(plain.status, 0)
+  assert.match(masked.stderr, /8 行目/)
+  assert.equal(masked.stderr, plain.stderr)
+  assert.doesNotMatch(masked.stderr, /SampleValueOne|SampleValueTwo/)
+  assert.doesNotMatch(masked.stdout, /SampleValueOne|SampleValueTwo/)
+  assert.match(masked.stdout, /Run the active job.*`echo active`/)
+  assert.match(masked.stdout, /Run the disabled job.*`echo disabled`/)
+  assert.equal(
+    masked.stdout,
+    plain.stdout
+      .replace('| `DEMO_FIRST` | `SampleValueOne` |', '| `DEMO_FIRST` | `［非表示］` |')
+      .replace('| `DEMO_SECOND` | `SampleValueTwo` |', '| `DEMO_SECOND` | `［非表示］` |')
+      .replace('| `DEMO_EMPTY` |  |', '| `DEMO_EMPTY` | `［非表示］` |'),
+  )
+})
+
 test('空入力では空のジョブ一覧を出力する', () => {
   const result = cli('')
   assert.equal(result.status, 0)
@@ -84,5 +116,6 @@ test('ヘルプを表示する', () => {
   const result = cli('', '--help')
   assert.equal(result.status, 0)
   assert.match(result.stdout, /--system/)
+  assert.match(result.stdout, /--mask\s+環境変数の値だけ/)
   assert.equal(result.stderr, '')
 })

@@ -5,15 +5,20 @@ import { parse } from './parser'
 import { markdown } from './markdown'
 
 const help = [
-  'Usage: cron2md [--system] [FILE|-]',
+  'Usage: cron2md [--system] [--mask] [FILE|-]',
   '  FILE      ファイル省略時または - で標準入力を読み込みます',
   '  --system  ユーザー名を含むシステム crontab を読み込みます',
+  '  --mask    環境変数の値だけを［非表示］に置き換えます',
   '  -h, --help  ヘルプを表示します',
 ].join('\n')
 
 function main() {
   const { values, positionals } = parseArgs({
-    options: { system: { type: 'boolean' }, help: { type: 'boolean', short: 'h' } },
+    options: {
+      system: { type: 'boolean' },
+      mask: { type: 'boolean' },
+      help: { type: 'boolean', short: 'h' },
+    },
     allowPositionals: true,
   })
   if (values.help) return console.log(help)
@@ -21,7 +26,7 @@ function main() {
   const [file = '-'] = positionals
   const data = parse(readFileSync(file === '-' ? 0 : file, 'utf8'), values.system)
   for (const { line, reason } of data.warnings) console.error(`警告: ${line} 行目${reason}`)
-  process.stdout.write(markdown(data))
+  process.stdout.write(markdown(data, values.mask))
 }
 
 try {
