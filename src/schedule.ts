@@ -19,7 +19,8 @@ export const specialSchedules = new Map([
   ["@hourly", "毎時00分"],
 ]);
 
-function expandField(field: string, [min, max, names]: Field) {
+export function expandField(field: string, fieldIndex: number) {
+  const [min, max, names] = scheduleFields[fieldIndex];
   const aliases = names?.split(" ") ?? [];
   const number = (value: string) =>
     /^\d+$/.test(value)
@@ -39,8 +40,11 @@ function expandField(field: string, [min, max, names]: Field) {
     )
       return;
     const first = range === "*" ? min : number(from);
-    const last = range === "*" ? max : number(to ?? from);
-    if (first < min || last > max || first > last) return;
+    let last = range === "*" ? max : number(to ?? from);
+    if (first < min || first > max || last < min || last > max) return;
+    const rangeEndsOnSunday = fieldIndex === 4 && last === 0 && first > last;
+    if (rangeEndsOnSunday) last = 7;
+    if (first > last) return;
     for (let value = first; value <= last; value += step) values.add(value);
   }
 
@@ -83,9 +87,7 @@ export function describeSchedule(schedule: string): string | undefined {
 
   const fields = schedule.split(/\s+/);
   if (fields.length !== scheduleFields.length) return;
-  const [minutes, hours, days, months, weekdayValues] = scheduleFields.map(
-    (definition, index) => expandField(fields[index], definition),
-  );
+  const [minutes, hours, days, months, weekdayValues] = fields.map(expandField);
   if (!minutes || !hours || !days || !months || !weekdayValues) return;
   const [, , day, month, weekday] = fields;
   const time = describeTime(minutes, hours);

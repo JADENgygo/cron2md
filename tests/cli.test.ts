@@ -172,12 +172,28 @@ test("--active-only は無効なジョブを省き、有効なジョブと環境
   );
 });
 
-test("--describe は元の式を残し、説明できる式にだけ日本語を添える", () => {
+test("--strict は不正な範囲と単独値への刻み幅指定を失敗として扱う", () => {
+  const sample = "50-10 * * * * date\n5/10 * * * * date\n0 9 * * FRI-SUN date";
+  const plain = cli(sample);
+  assert.equal(plain.status, 0);
+  assert.doesNotMatch(plain.stdout, /50-10|5\/10/);
+  assert.match(plain.stdout, /FRI-SUN/);
+  assert.deepEqual(plain.stderr.trimEnd().split(/\r?\n/), [
+    "警告: 1 行目のスケジュールの「分」が不正です",
+    "警告: 2 行目のスケジュールの「分」が不正です",
+  ]);
+  const strict = cli(sample, "--strict");
+  assert.equal(strict.status, 1);
+  assert.equal(strict.stdout, "");
+  assert.equal(strict.stderr, plain.stderr);
+});
+
+test("--describe は元の式を残して日本語の説明を添える", () => {
   const sample = [
     "0 9 * * MON-FRI date",
     "*/35 * * * * date",
     "0 9 1 * MON date",
-    "50-10 * * * * date",
+    "0 9 * * FRI-SUN date",
     "# @daily date",
   ].join("\n");
   const plain = cli(sample);
@@ -192,6 +208,10 @@ test("--describe は元の式を残し、説明できる式にだけ日本語を
       .replace(
         "`0 9 1 * MON`",
         "`0 9 1 * MON`<br>毎月1日、または毎週月曜の 09:00",
+      )
+      .replace(
+        "`0 9 * * FRI-SUN`",
+        "`0 9 * * FRI-SUN`<br>日曜、金曜と土曜の 09:00",
       )
       .replace("`@daily`", "`@daily`<br>毎日 00:00"),
   );

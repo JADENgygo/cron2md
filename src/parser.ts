@@ -1,27 +1,7 @@
-import { scheduleFields, specialSchedules } from "./schedule";
+import { expandField, scheduleFields, specialSchedules } from "./schedule";
 import type { Crontab, Job, Section } from "./types";
 
 const fieldLabels = ["分", "時", "日", "月", "曜日"];
-
-function validField(value: string, index: number) {
-  const [min, max, names] = scheduleFields[index];
-  return value.split(",").every((part) => {
-    const [range, step, ...extra] = part.split("/");
-    if (extra.length || (step !== undefined && !/^\d+$/.test(step)))
-      return false;
-    if (step !== undefined && Number(step) === 0) return false;
-    if (range === "*") return true;
-    const ends = range.split("-");
-    return (
-      ends.length <= 2 &&
-      ends.every((end) =>
-        /^\d+$/.test(end)
-          ? Number(end) >= min && Number(end) <= max
-          : names?.split(" ").includes(end.toLowerCase()),
-      )
-    );
-  });
-}
 
 function parseJob(
   line: string,
@@ -47,7 +27,7 @@ function parseJob(
   } else {
     const invalidField = schedule
       .split(/\s+/)
-      .findIndex((value, index) => !validField(value, index));
+      .findIndex((value, index) => expandField(value, index) === undefined);
     if (invalidField !== -1)
       return `のスケジュールの「${fieldLabels[invalidField]}」が不正です`;
   }

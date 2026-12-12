@@ -63,6 +63,36 @@ test("システム形式のユーザー列と不正行", () => {
   );
 });
 
+test.each([
+  ["50-10 * * * *", "分"],
+  ["5/10 * * * *", "分"],
+  ["5,50-10/2 * * * *", "分"],
+  ["0 9 * DEC-JAN *", "月"],
+  ["0 9 * * FRI-MON", "曜日"],
+  ["0 9 * * MON/2", "曜日"],
+])("%s は不正な欄を警告し、後続のジョブを読み取る", (schedule, field) => {
+  const data = parse(`${schedule} date\n@daily date`);
+  assert.deepEqual(data.warnings, [
+    { line: 1, reason: `のスケジュールの「${field}」が不正です` },
+  ]);
+  assert.deepEqual(
+    data.sections[0].jobs.map((job) => job.schedule),
+    ["@daily"],
+  );
+});
+
+test.each([
+  "*/10 * * * *",
+  "5-55/10 * * * *",
+  "5,10-30/5 * * JAN-MAR MON-FRI",
+  "0 9 * * Fri-Sun",
+  "0 9 * * 5-0/2",
+])("%s は正常な範囲と刻み幅として扱う", (schedule) => {
+  const data = parse(`${schedule} date`);
+  assert.deepEqual(data.warnings, []);
+  assert.equal(data.sections[0].jobs[0]?.schedule, schedule);
+});
+
 test("空入力はジョブも警告も返さない", () => {
   assert.deepEqual(parse(""), {
     system: false,
