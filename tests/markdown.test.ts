@@ -98,9 +98,9 @@ test("環境変数の適用範囲を見出しで区切り、ジョブ番号を�
   assert.ok(sections[2].includes("| 3 |  | `@daily` | `two` |"));
 });
 
-test("同じグループの再定義と空の値への上書きは最後の定義を使う", () => {
+test("引用符付きの値をグループ間で継承し、引用符付きの空文字で上書きする", () => {
   const md = markdown(
-    parse("A=old\nA=last\nB=keep\n@daily one\nA=\n@hourly two"),
+    parse('A=old\nA=\'last\'\nB="keep"\n@daily one\nA=""\n@hourly two'),
   );
   const sections = md.split(/\n\n(?=## グループ )/);
   assert.doesNotMatch(md, /old/);
@@ -108,6 +108,23 @@ test("同じグループの再定義と空の値への上書きは最後の定�
   assert.ok(sections[2].includes("| `A` |  |\n| `B` | `keep` |"));
   assert.doesNotMatch(sections[2], /last/);
 });
+
+test.each([" x ", "  ", " a|b ", " a\\|b "])(
+  "引用符付きの環境変数を Markdown にしても空白を保持する: %j",
+  (value) => {
+    const result = parseGfm(markdown(parse(`VAR="${value}"`)));
+    const table = result.children.find((node) => node.type === "Table");
+    assert.ok(table);
+    const cell = table.children[1].children[1];
+    assert.equal(
+      cell.children
+        .filter((node) => node.type !== "Html")
+        .map((node) => ("value" in node ? node.value : ""))
+        .join(""),
+      value,
+    );
+  },
+);
 
 test("無効なジョブもグループごとに表示し、末尾の変数に空の表を付けない", () => {
   const md = markdown(

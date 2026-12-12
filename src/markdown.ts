@@ -17,7 +17,12 @@ function code(value: string) {
   for (const run of value.matchAll(/\x60+/g))
     width = Math.max(width, run[0].length + 1);
   const fence = tick.repeat(width);
-  const pad = value.startsWith(tick) || value.endsWith(tick) ? " " : "";
+  const hasSurroundingSpaces =
+    value.startsWith(" ") && value.endsWith(" ") && /[^ ]/.test(value);
+  const pad =
+    value.startsWith(tick) || value.endsWith(tick) || hasSurroundingSpaces
+      ? " "
+      : "";
   return fence + pad + value.replaceAll("|", "\\|") + pad + fence;
 }
 

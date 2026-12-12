@@ -96,7 +96,9 @@ export function parse(text: string, system = false): Crontab {
         section = { variables: [], jobs: [], disabled: [] };
         result.sections.push(section);
       }
-      section.variables.push([variable[1], variable[2]]);
+      const [, name, value] = variable;
+      const quoted = /^(?:"([^"]*)"|'([^']*)')$/.exec(value);
+      section.variables.push([name, quoted?.[1] ?? quoted?.[2] ?? value]);
     } else if (line) {
       const job = parseJob(line, system, description);
       if (typeof job === "string")

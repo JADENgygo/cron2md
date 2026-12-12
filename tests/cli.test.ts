@@ -102,13 +102,13 @@ test("--strict は解析警告がなければ通常の Markdown を出力する"
 
 test("--mask はすべての環境変数の値だけを伏せる", () => {
   const sample = [
-    "DEMO_FIRST=SampleValueOne",
+    "DEMO_FIRST='SampleValueOne'",
     "# Run the active job",
     "@daily echo active",
     "# Run the disabled job",
     "# @hourly echo disabled",
-    "DEMO_SECOND=SampleValueTwo",
-    "DEMO_EMPTY=",
+    'DEMO_SECOND="SampleValueTwo"',
+    'DEMO_EMPTY=""',
     "61 * * * * echo skipped",
     "@weekly echo next",
   ].join("\n");

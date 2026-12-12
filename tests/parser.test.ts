@@ -2,6 +2,22 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import { parse } from "../src/parser";
 
+test.each([
+  ['"hello world"', "hello world"],
+  ["' hello\tworld '", " hello\tworld "],
+  ['""', ""],
+  ["''", ""],
+  ["/bin/sh", "/bin/sh"],
+  ["'\"x\"'", '"x"'],
+  ['"can\'t"', "can't"],
+  ['a"b', 'a"b'],
+  ['"x', '"x'],
+  ['"a"b"', '"a"b"'],
+])("環境変数の値 %s を解析する", (input, expected) => {
+  const data = parse(`VAR = ${input}`);
+  assert.deepEqual(data.sections[0].variables, [["VAR", expected]]);
+});
+
 test("環境変数、連続コメント、タブ、無効行", () => {
   const data = parse(
     "SHELL = /bin/sh\r\n# one\n# two\n*/5\t0,3 1-5 JAN MON-FRI echo  hi # ok\n# @daily date",
