@@ -128,6 +128,11 @@ MAILTO=team2
 この例では、`echo one` の通知先は `team1`、`echo two` の通知先は `team2` です。
 水平線の後も、再定義していない `SHELL` は `/bin/sh` のままです。
 
+<table>
+<tr><th>Markdown</th><th>プレビュー</th></tr>
+<tr>
+<td valign="top">
+
 ```markdown
 # Crontab
 
@@ -158,6 +163,42 @@ MAILTO=team2
 | ---: | --- | --- | --- |
 | 2 |  | `@daily` | `echo two` |
 ```
+
+</td>
+<td valign="top">
+
+# Crontab
+
+## 環境変数
+
+| 変数名 | 値 |
+| --- | --- |
+| SHELL | `/bin/sh` |
+| MAILTO | `team1` |
+
+## ジョブ一覧
+
+| No. | 説明 | スケジュール | コマンド |
+| ---: | --- | --- | --- |
+| 1 |  | `@daily` | `echo one` |
+
+---
+
+## 環境変数
+
+| 変数名 | 値 |
+| --- | --- |
+| MAILTO | `team2` |
+
+## ジョブ一覧
+
+| No. | 説明 | スケジュール | コマンド |
+| ---: | --- | --- | --- |
+| 2 |  | `@daily` | `echo two` |
+
+</td>
+</tr>
+</table>
 
 ## 開発
 
