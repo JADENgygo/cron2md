@@ -14,5 +14,5 @@ export interface Section {
 export interface Crontab {
   system: boolean
   sections: Section[]
-  warnings: number[]
+  warnings: { line: number; reason: string }[]
 }

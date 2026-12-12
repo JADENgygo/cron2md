@@ -20,7 +20,7 @@ function main() {
   if (positionals.length > 1) throw new Error(help)
   const [file = '-'] = positionals
   const data = parse(readFileSync(file === '-' ? 0 : file, 'utf8'), values.system)
-  for (const line of data.warnings) console.error(`警告: ${line} 行目を解析できませんでした`)
+  for (const { line, reason } of data.warnings) console.error(`警告: ${line} 行目${reason}`)
   process.stdout.write(markdown(data))
 }
 

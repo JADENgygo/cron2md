@@ -7,6 +7,7 @@ const fields: [number, number, string?][] = [
   [1, 12, 'jan feb mar apr may jun jul aug sep oct nov dec'],
   [0, 7, 'sun mon tue wed thu fri sat'],
 ]
+const fieldLabels = ['分', '時', '日', '月', '曜日']
 
 function validField(value: string, index: number) {
   const [min, max, names] = fields[index]
@@ -27,18 +28,33 @@ function validField(value: string, index: number) {
   })
 }
 
-function parseJob(line: string, system: boolean, description: string[]): Job | undefined {
-  const prefix = line.startsWith('@') ? /^(@\S+)\s+(.+)$/ : /^((?:\S+\s+){4}\S+)\s+(.+)$/
+function parseJob(line: string, system: boolean, description: string[]): Job | string {
+  const special = line.startsWith('@')
+  const prefix = special ? /^(@\S+)(?:\s+(.+))?$/ : /^((?:\S+\s+){4}\S+)(?:\s+(.+))?$/
   const match = prefix.exec(line)
-  if (!match) return
+  if (!match) {
+    if (!special && line.split(/\s+/).length < fields.length) {
+      return 'のスケジュールの項目が不足しています'
+    }
+    return 'のジョブの形式が不正です'
+  }
   const [, schedule, rest] = match
-  if (schedule.startsWith('@')) {
-    if (!/^@(reboot|yearly|annually|monthly|weekly|daily|midnight|hourly)$/.test(schedule)) return
-  } else if (!schedule.split(/\s+/).every(validField)) return
+  if (special) {
+    if (!/^@(reboot|yearly|annually|monthly|weekly|daily|midnight|hourly)$/.test(schedule)) {
+      return 'の特殊スケジュールに対応していません'
+    }
+  } else {
+    const invalidField = schedule
+      .split(/\s+/)
+      .findIndex((value, index) => !validField(value, index))
+    if (invalidField !== -1) return `のスケジュールの「${fieldLabels[invalidField]}」が不正です`
+  }
 
+  if (!rest) return system ? 'にユーザー名とコマンドが必要です' : 'にコマンドがありません'
   if (!system) return { schedule, command: rest, description }
   const parts = /^(\S+)\s+(.+)$/.exec(rest)
-  if (parts) return { schedule, user: parts[1], command: parts[2], description }
+  if (!parts) return 'にユーザー名とコマンドが必要です'
+  return { schedule, user: parts[1], command: parts[2], description }
 }
 
 export function parse(text: string, system = false): Crontab {
@@ -51,7 +67,7 @@ export function parse(text: string, system = false): Crontab {
     if (line.startsWith('#')) {
       const content = line.slice(1).trim()
       const job = parseJob(content, system, description)
-      if (!job) {
+      if (typeof job === 'string') {
         description.push(content)
         continue
       }
@@ -64,8 +80,8 @@ export function parse(text: string, system = false): Crontab {
       section.variables.push([variable[1], variable[2]])
     } else if (line) {
       const job = parseJob(line, system, description)
-      if (job) section.jobs.push(job)
-      else result.warnings.push(index + 1)
+      if (typeof job === 'string') result.warnings.push({ line: index + 1, reason: job })
+      else section.jobs.push(job)
     }
     description = []
   }

@@ -32,11 +32,24 @@ test('ファイル入力の結果を標準出力だけに書き出す', () => {
   assert.equal(result.stderr, '')
 })
 
-test('標準入力と警告を分離する', () => {
-  const result = cli(`bad\n${input}`)
+test('解析に失敗した行の理由だけを警告し、正常行の出力と終了コードを保つ', () => {
+  const invalidLines = [
+    'bad',
+    '61 * * * * echo dummy-value',
+    '@daily',
+    '@unsupported echo dummy-value',
+    '0 0 * * *',
+  ]
+  const result = cli([...invalidLines, input].join('\n'))
   assert.equal(result.status, 0)
-  assert.match(result.stderr, /1 行目/)
   assert.equal(result.stdout, expected)
+  assert.deepEqual(result.stderr.trimEnd().split(/\r?\n/), [
+    '警告: 1 行目のスケジュールの項目が不足しています',
+    '警告: 2 行目のスケジュールの「分」が不正です',
+    '警告: 3 行目にコマンドがありません',
+    '警告: 4 行目の特殊スケジュールに対応していません',
+    '警告: 5 行目にコマンドがありません',
+  ])
 })
 
 test('標準入力の結果を標準出力だけに書き出す', () => {

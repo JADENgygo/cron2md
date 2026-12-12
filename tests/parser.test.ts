@@ -17,7 +17,10 @@ test('システム形式のユーザー列と不正行', () => {
     '@reboot root echo ok\n60 * * * * root date\n@weekly root\n0 0 * * * nobody date',
     true,
   )
-  assert.deepEqual(data.warnings, [2, 3])
+  assert.deepEqual(data.warnings, [
+    { line: 2, reason: 'のスケジュールの「分」が不正です' },
+    { line: 3, reason: 'にユーザー名とコマンドが必要です' },
+  ])
   assert.deepEqual(
     data.sections[0].jobs.map((j) => j.user),
     ['root', 'nobody'],
@@ -51,7 +54,10 @@ fields.forEach(({ name, min, max }, index) => {
       data.sections[0].jobs.map((job) => job.schedule),
       valid ? [schedule] : [],
     )
-    assert.deepEqual(data.warnings, valid ? [] : [1])
+    assert.deepEqual(
+      data.warnings,
+      valid ? [] : [{ line: 1, reason: `のスケジュールの「${name}」が不正です` }],
+    )
   })
 })
 
