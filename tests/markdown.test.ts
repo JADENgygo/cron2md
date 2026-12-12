@@ -48,12 +48,23 @@ test("環境変数の適用範囲を見出しで区切り、ジョブ番号を�
     /^## グループ 2\n\n### 環境変数[\s\S]*SHELL[\s\S]*team1[\s\S]*\n### ジョブ一覧/,
   );
   assert.ok(sections[1].includes("| 2 |  | `@daily` | `one` |"));
-  assert.doesNotMatch(sections[2], /SHELL|team1/);
+  assert.doesNotMatch(sections[2], /team1|設定元/);
   assert.match(
     sections[2],
-    /^## グループ 3\n\n### 環境変数[\s\S]*team2[\s\S]*\n### ジョブ一覧/,
+    /^## グループ 3\n\n### 環境変数\n\n\| 変数名 \| 値 \|\n\| --- \| --- \|\n\| `SHELL` \| `\/bin\/sh` \|\n\| `MAILTO` \| `team2` \|\n\n### ジョブ一覧/,
   );
   assert.ok(sections[2].includes("| 3 |  | `@daily` | `two` |"));
+});
+
+test("同じグループの再定義と空の値への上書きは最後の定義を使う", () => {
+  const md = markdown(
+    parse("A=old\nA=last\nB=keep\n@daily one\nA=\n@hourly two"),
+  );
+  const sections = md.split(/\n\n(?=## グループ )/);
+  assert.doesNotMatch(md, /old/);
+  assert.match(sections[1], /\| `A` \| `last` \|\n\| `B` \| `keep` \|/);
+  assert.ok(sections[2].includes("| `A` |  |\n| `B` | `keep` |"));
+  assert.doesNotMatch(sections[2], /last/);
 });
 
 test("無効なジョブもグループごとに表示し、末尾の変数に空の表を付けない", () => {

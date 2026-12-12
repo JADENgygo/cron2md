@@ -72,16 +72,18 @@ export function markdown(
     lines.push("");
   }
 
+  const effectiveVariables = new Map<string, string>();
   for (const [index, { variables, jobs, disabled }] of sections.entries()) {
     if (grouped) lines.push(`## グループ ${index + 1}`, "");
-    if (variables.length) {
+    for (const [name, value] of variables) effectiveVariables.set(name, value);
+    if (effectiveVariables.size) {
       lines.push(
         `${tableHeading} 環境変数`,
         "",
         "| 変数名 | 値 |",
         "| --- | --- |",
       );
-      for (const [name, value] of variables) {
+      for (const [name, value] of effectiveVariables) {
         row([code(name), code(maskVariables ? "［非表示］" : value)]);
       }
       lines.push("");

@@ -118,7 +118,7 @@ test("--mask はすべての環境変数の値だけを伏せる", () => {
   assert.equal(
     masked.stdout,
     plain.stdout
-      .replace(
+      .replaceAll(
         "| `DEMO_FIRST` | `SampleValueOne` |",
         "| `DEMO_FIRST` | `［非表示］` |",
       )
@@ -133,6 +133,7 @@ test("--mask はすべての環境変数の値だけを伏せる", () => {
 test("--active-only は無効なジョブを省き、有効なジョブと環境変数の順序を保つ", () => {
   const sample = [
     "# @reboot echo hidden-before",
+    "SHELL=/bin/sh",
     "MAILTO=first",
     "@daily echo first",
     "# @hourly echo hidden",
@@ -147,6 +148,10 @@ test("--active-only は無効なジョブを省き、有効なジョブと環境
     "## グループ 1",
     "## グループ 2",
   ]);
+  assert.equal(
+    active.stdout.match(/^\| `SHELL` \| `\/bin\/sh` \|$/gm)?.length,
+    2,
+  );
   assert.match(
     active.stdout,
     /\| `MAILTO` \| `first` \|[\s\S]*\| 1 \|.*`echo first`[\s\S]*\| `MAILTO` \| `second` \|[\s\S]*\| 2 \|.*`echo second`/,
@@ -161,10 +166,9 @@ test("--active-only は無効なジョブを省き、有効なジョブと環境
   assert.equal(masked.status, 0);
   assert.equal(
     masked.stdout,
-    active.stdout.replace(
-      /(\| `MAILTO` \| )`(?:first|second)`/g,
-      "$1`［非表示］`",
-    ),
+    active.stdout
+      .replace(/(\| `MAILTO` \| )`(?:first|second)`/g, "$1`［非表示］`")
+      .replaceAll("| `SHELL` | `/bin/sh` |", "| `SHELL` | `［非表示］` |"),
   );
 });
 
