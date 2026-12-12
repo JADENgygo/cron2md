@@ -1,0 +1,10 @@
+SHELL=/bin/bash
+
+# 毎日午前2時にバックアップ
+0 2 * * * /opt/scripts/backup.sh
+
+# 起動時にキャッシュを作成
+@reboot /opt/scripts/cache.sh
+
+# 週次レポート
+# 0 9 * * MON /opt/scripts/report.sh
