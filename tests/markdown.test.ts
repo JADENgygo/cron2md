@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { parse as parseGfm } from "@textlint/markdown-to-ast";
 import { test } from "vitest";
 import { parse } from "../src/parser";
 import { markdown } from "../src/markdown";
@@ -8,6 +9,47 @@ test("Markdown の表とコード区間を保つ", () => {
   assert.ok(md.includes("\\<b\\>\\|"));
   assert.ok(md.includes("``echo `date` \\| cat``"));
 });
+
+test.each([0, 1, 2, 3, 4])(
+  "パイプ直前のバックスラッシュが %i 本でもコードを1セルに表示する",
+  (backslashes) => {
+    const value = `demo ${"\\".repeat(backslashes)}| \`echo & <text>\``;
+    const input = `DEMO=${value}\n@daily printf ${value}\n# @hourly printf ${value}`;
+    const result = parseGfm(markdown(parse(input)));
+    const tables = result.children.filter((node) => node.type === "Table");
+    assert.equal(tables.length, 3);
+
+    const expected = [value, `printf ${value}`, `printf ${value}`];
+    for (const [index, table] of tables.entries()) {
+      assert.equal(table.children.length, 2);
+      const row = table.children[1];
+      assert.equal(row.children.length, index === 0 ? 2 : 4);
+      const cell = row.children.at(-1);
+      assert.ok(cell);
+      if (backslashes === 0) {
+        assert.deepEqual(
+          cell.children.map((node) => [
+            node.type,
+            "value" in node && node.value,
+          ]),
+          [["Code", expected[index]]],
+        );
+      } else {
+        assert.deepEqual(
+          cell.children.map((node) => [
+            node.type,
+            "value" in node && node.value,
+          ]),
+          [
+            ["Html", "<code>"],
+            ["Str", expected[index]],
+            ["Html", "</code>"],
+          ],
+        );
+      }
+    }
+  },
+);
 
 test("通常名とアンダースコア付きの環境変数名をコード表示する", () => {
   const md = markdown(parse("SHELL=/bin/sh\n__ENV__=demo"));

@@ -1,8 +1,17 @@
 import { describeSchedule } from "./schedule";
 import type { Crontab, Job } from "./types";
 
+const markdownPunctuation = /[!-/:-@[-\x60{-~]/g;
+
 function code(value: string) {
   if (!value) return "";
+  if (value.includes("\\|")) {
+    const escaped = value.replace(
+      markdownPunctuation,
+      (char) => `&#${char.charCodeAt(0)};`,
+    );
+    return `<code>${escaped}</code>`;
+  }
   const tick = String.fromCharCode(96);
   let width = 1;
   for (const run of value.matchAll(/\x60+/g))
@@ -13,7 +22,7 @@ function code(value: string) {
 }
 
 function escapeText(value: string) {
-  return value.replace(/[!-/:-@[-`{-~]/g, "\\$&");
+  return value.replace(markdownPunctuation, "\\$&");
 }
 
 interface MarkdownOptions {
