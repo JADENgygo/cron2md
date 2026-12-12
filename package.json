@@ -1,0 +1,20 @@
+{
+  "name": "cron2md",
+  "version": "0.0.0",
+  "description": "",
+  "homepage": "https://github.com/JADENgygo/cron2md#readme",
+  "bugs": {
+    "url": "https://github.com/JADENgygo/cron2md/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/JADENgygo/cron2md.git"
+  },
+  "license": "MIT",
+  "author": "JADENgygo",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  }
+}
