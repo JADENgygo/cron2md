@@ -16,6 +16,8 @@ npx https://github.com/JADENgygo/cron2md crontab.txt
 crontab -l | npx https://github.com/JADENgygo/cron2md > crontab.md
 ```
 
+> `crontab -l` が失敗しても、既存の `crontab.md` が上書きされる場合があります。
+
 システムの crontab を変換して表示します。
 
 ```sh
