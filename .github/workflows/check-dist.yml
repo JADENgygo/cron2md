@@ -1,0 +1,24 @@
+name: Check distribution
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check-dist:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+          cache: npm
+      - run: git ls-files --error-unmatch dist/index.js
+      - run: npm ci
+      - run: npm run build
+      - run: git diff --exit-code -- dist/index.js
