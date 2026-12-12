@@ -9,6 +9,12 @@ test('Markdown の表とコード区間を保つ', () => {
   assert.ok(md.includes('``echo `date` \\| cat``'))
 })
 
+test('通常名とアンダースコア付きの環境変数名をコード表示する', () => {
+  const md = markdown(parse('SHELL=/bin/sh\n__ENV__=demo'))
+  assert.ok(md.includes('| `SHELL` | `/bin/sh` |\n'))
+  assert.ok(md.includes('| `__ENV__` | `demo` |\n'))
+})
+
 test('README の変換例と末尾の改行まで一致する', () => {
   const input = readFileSync('tests/fixtures/crontab.txt', 'utf8')
   const expected = readFileSync('tests/fixtures/expected.md.txt', 'utf8')
@@ -52,6 +58,6 @@ test('無効なジョブもグループごとに表示し、末尾の変数に�
   assert.ok(sections[1].includes('| 2 |  | `@daily` | `root` | `new` |'))
   assert.match(sections[0], /\n### 無効なジョブ\n/)
   assert.match(sections[2], /^## グループ 3\n\n### 環境変数\n/)
-  assert.ok(sections[2].endsWith('| A | `2` |\n'))
+  assert.ok(sections[2].endsWith('| `A` | `2` |\n'))
   assert.doesNotMatch(sections[2], /ジョブ/)
 })

@@ -4,7 +4,7 @@
 
 | 変数名 | 値 |
 | --- | --- |
-| SHELL | `/bin/bash` |
+| `SHELL` | `/bin/bash` |
 
 ## ジョブ一覧
 

@@ -47,7 +47,7 @@ export function markdown(data: Crontab) {
     if (grouped) lines.push(`## グループ ${index + 1}`, '')
     if (variables.length) {
       lines.push(`${tableHeading} 環境変数`, '', '| 変数名 | 値 |', '| --- | --- |')
-      for (const [name, value] of variables) row([name, code(value)])
+      for (const [name, value] of variables) row([code(name), code(value)])
       lines.push('')
     }
 

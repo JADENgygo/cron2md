@@ -68,7 +68,7 @@ SHELL=/bin/bash
 
 | 変数名 | 値 |
 | --- | --- |
-| SHELL | `/bin/bash` |
+| `SHELL` | `/bin/bash` |
 
 ## ジョブ一覧
 
@@ -93,7 +93,7 @@ SHELL=/bin/bash
 
 | 変数名 | 値 |
 | --- | --- |
-| SHELL | `/bin/bash` |
+| `SHELL` | `/bin/bash` |
 
 ## ジョブ一覧
 
@@ -142,8 +142,8 @@ MAILTO=team2
 
 | 変数名 | 値 |
 | --- | --- |
-| SHELL | `/bin/sh` |
-| MAILTO | `team1` |
+| `SHELL` | `/bin/sh` |
+| `MAILTO` | `team1` |
 
 ### ジョブ一覧
 
@@ -157,7 +157,7 @@ MAILTO=team2
 
 | 変数名 | 値 |
 | --- | --- |
-| MAILTO | `team2` |
+| `MAILTO` | `team2` |
 
 ### ジョブ一覧
 
@@ -177,8 +177,8 @@ MAILTO=team2
 
 | 変数名 | 値 |
 | --- | --- |
-| SHELL | `/bin/sh` |
-| MAILTO | `team1` |
+| `SHELL` | `/bin/sh` |
+| `MAILTO` | `team1` |
 
 ### ジョブ一覧
 
@@ -192,7 +192,7 @@ MAILTO=team2
 
 | 変数名 | 値 |
 | --- | --- |
-| MAILTO | `team2` |
+| `MAILTO` | `team2` |
 
 ### ジョブ一覧
 
