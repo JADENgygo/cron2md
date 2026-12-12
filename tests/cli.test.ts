@@ -120,6 +120,29 @@ test('--active-only は無効なジョブを省き、有効なジョブと環境
   )
 })
 
+test('--describe は元の式を残し、説明できる式にだけ日本語を添える', () => {
+  const sample = [
+    '0 9 * * MON-FRI date',
+    '*/35 * * * * date',
+    '0 9 1 * MON date',
+    '50-10 * * * * date',
+    '# @daily date',
+  ].join('\n')
+  const plain = cli(sample)
+  const described = cli(sample, '--describe')
+  assert.equal(described.status, 0)
+  assert.equal(described.stderr, '')
+  assert.equal(
+    described.stdout,
+    plain.stdout
+      .replace('`0 9 * * MON-FRI`', '`0 9 * * MON-FRI`<br>月曜から金曜の 09:00')
+      .replace('`*/35 * * * *`', '`*/35 * * * *`<br>毎時00分と35分')
+      .replace('`0 9 1 * MON`', '`0 9 1 * MON`<br>毎月1日、または毎週月曜の 09:00')
+      .replace('`@daily`', '`@daily`<br>毎日 00:00'),
+  )
+  assert.doesNotMatch(cli(sample, '--describe', '--active-only').stdout, /無効なジョブ|@daily/)
+})
+
 test('--active-only は有効なジョブが0件なら空のジョブ一覧を表示する', () => {
   const active = cli('# @daily echo hidden', '--active-only')
   assert.equal(active.status, 0)
@@ -154,5 +177,6 @@ test('ヘルプを表示する', () => {
   assert.match(result.stdout, /--system/)
   assert.match(result.stdout, /--mask\s+環境変数の値だけ/)
   assert.match(result.stdout, /--active-only\s+無効なジョブ/)
+  assert.match(result.stdout, /--describe\s+スケジュール/)
   assert.equal(result.stderr, '')
 })

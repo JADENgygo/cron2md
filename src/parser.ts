@@ -1,16 +1,10 @@
+import { scheduleFields, specialSchedules } from './schedule'
 import type { Crontab, Job, Section } from './types'
 
-const fields: [number, number, string?][] = [
-  [0, 59],
-  [0, 23],
-  [1, 31],
-  [1, 12, 'jan feb mar apr may jun jul aug sep oct nov dec'],
-  [0, 7, 'sun mon tue wed thu fri sat'],
-]
 const fieldLabels = ['分', '時', '日', '月', '曜日']
 
 function validField(value: string, index: number) {
-  const [min, max, names] = fields[index]
+  const [min, max, names] = scheduleFields[index]
   return value.split(',').every((part) => {
     const [range, step, ...extra] = part.split('/')
     if (extra.length || (step !== undefined && !/^\d+$/.test(step))) return false
@@ -33,14 +27,14 @@ function parseJob(line: string, system: boolean, description: string[]): Job | s
   const prefix = special ? /^(@\S+)(?:\s+(.+))?$/ : /^((?:\S+\s+){4}\S+)(?:\s+(.+))?$/
   const match = prefix.exec(line)
   if (!match) {
-    if (!special && line.split(/\s+/).length < fields.length) {
+    if (!special && line.split(/\s+/).length < scheduleFields.length) {
       return 'のスケジュールの項目が不足しています'
     }
     return 'のジョブの形式が不正です'
   }
   const [, schedule, rest] = match
   if (special) {
-    if (!/^@(reboot|yearly|annually|monthly|weekly|daily|midnight|hourly)$/.test(schedule)) {
+    if (!specialSchedules.has(schedule)) {
       return 'の特殊スケジュールに対応していません'
     }
   } else {

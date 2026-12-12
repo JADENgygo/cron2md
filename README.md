@@ -56,6 +56,17 @@ npx https://github.com/JADENgygo/cron2md --mask crontab.txt
 npx https://github.com/JADENgygo/cron2md --active-only crontab.txt
 ```
 
+### スケジュールに日本語の説明を添える
+
+`--describe` を指定すると、スケジュール欄に元の式と日本語の説明を表示します。
+
+```sh
+npx https://github.com/JADENgygo/cron2md --describe crontab.txt
+```
+
+毎日・毎時の指定、曜日の範囲、複数の時刻、刻み幅、`@daily` などの特殊スケジュールに対応します。日付と曜日の組み合わせは Cronie の規則で説明します。
+説明を生成できない場合は元の式を表示します。
+
 ## 変換例
 
 ### 入力サンプル

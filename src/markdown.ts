@@ -1,3 +1,4 @@
+import { describeSchedule } from './schedule'
 import type { Crontab, Job } from './types'
 
 function code(value: string) {
@@ -17,9 +18,13 @@ function escapeText(value: string) {
 interface MarkdownOptions {
   maskVariables?: boolean
   activeOnly?: boolean
+  describe?: boolean
 }
 
-export function markdown(data: Crontab, { maskVariables, activeOnly }: MarkdownOptions = {}) {
+export function markdown(
+  data: Crontab,
+  { maskVariables, activeOnly, describe }: MarkdownOptions = {},
+) {
   const lines = ['# Crontab', '']
   const sections = activeOnly
     ? data.sections.filter(({ variables, jobs }) => variables.length || jobs.length)
@@ -40,10 +45,12 @@ export function markdown(data: Crontab, { maskVariables, activeOnly }: MarkdownO
     row(headers)
     row(headers.map((_, i) => (i ? '---' : '---:')))
     jobs.forEach((job, i) => {
+      const schedule = code(job.schedule)
+      const description = describe ? describeSchedule(job.schedule) : undefined
       const cells = [
         String(offset + i + 1),
         job.description.map(escapeText).join('<br>'),
-        code(job.schedule),
+        description ? `${schedule}<br>${description}` : schedule,
       ]
       if (data.system) cells.push(code(job.user ?? ''))
       row([...cells, code(job.command)])
