@@ -1,6 +1,6 @@
 # ADR 001 crontab の変換と CLI 配布
 
-採用済み
+採用済み。
 
 開発時は TypeScript を直接実行し、利用者は GitHub URL を指定して起動できるようにする。
 

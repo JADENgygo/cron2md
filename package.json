@@ -20,12 +20,15 @@
     "build": "esbuild src/index.ts --bundle --platform=node --format=esm --target=esnext --minify-whitespace --legal-comments=none --outfile=dist/index.js",
     "lint": "biome lint src tests",
     "format": "biome format --write src tests",
-    "format:check": "biome format src tests"
+    "format:check": "biome format src tests",
+    "lint:docs": "textlint \"*.md\" \"docs/**/*.md\""
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",
     "@types/node": "^26.6.12",
     "esbuild": "^0.28.2",
+    "textlint": "^16.1.4",
+    "textlint-rule-preset-ja-technical-writing": "^12.1.0",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
