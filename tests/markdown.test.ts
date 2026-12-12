@@ -21,18 +21,23 @@ test('複数行の説明、ユーザー列、無効なジョブを表示する',
   assert.ok(md.includes('ユーザー'))
 })
 
-test('環境変数の適用範囲を水平線で区切り、ジョブ番号を引き継ぐ', () => {
+test('環境変数の適用範囲を見出しで区切り、ジョブ番号を引き継ぐ', () => {
   const md = markdown(
     parse('@daily before\nSHELL=/bin/sh\nMAILTO=team1\n@daily one\nMAILTO=team2\n@daily two'),
   )
-  const sections = md.split('\n\n---\n\n')
+  const sections = md.slice('# Crontab\n\n'.length).split(/\n\n(?=## グループ )/)
   assert.equal(sections.length, 3)
+  assert.doesNotMatch(md, /^---$/m)
+  assert.match(sections[0], /^## グループ 1\n\n### ジョブ一覧\n/)
   assert.doesNotMatch(sections[0], /環境変数/)
   assert.ok(sections[0].includes('| 1 |  | `@daily` | `before` |'))
-  assert.match(sections[1], /^## 環境変数[\s\S]*SHELL[\s\S]*team1[\s\S]*## ジョブ一覧/)
+  assert.match(
+    sections[1],
+    /^## グループ 2\n\n### 環境変数[\s\S]*SHELL[\s\S]*team1[\s\S]*\n### ジョブ一覧/,
+  )
   assert.ok(sections[1].includes('| 2 |  | `@daily` | `one` |'))
   assert.doesNotMatch(sections[2], /SHELL|team1/)
-  assert.match(sections[2], /^## 環境変数[\s\S]*team2[\s\S]*## ジョブ一覧/)
+  assert.match(sections[2], /^## グループ 3\n\n### 環境変数[\s\S]*team2[\s\S]*\n### ジョブ一覧/)
   assert.ok(sections[2].includes('| 3 |  | `@daily` | `two` |'))
 })
 
@@ -40,11 +45,13 @@ test('無効なジョブもグループごとに表示し、末尾の変数に�
   const md = markdown(
     parse('# @weekly root old\nA=1\n@daily root run\n# @daily root new\nA=2', true),
   )
-  const sections = md.split('\n\n---\n\n')
+  const sections = md.slice('# Crontab\n\n'.length).split(/\n\n(?=## グループ )/)
   assert.equal(sections.length, 3)
   assert.ok(sections[0].includes('| 1 |  | `@weekly` | `root` | `old` |'))
   assert.ok(sections[1].includes('| 1 |  | `@daily` | `root` | `run` |'))
   assert.ok(sections[1].includes('| 2 |  | `@daily` | `root` | `new` |'))
+  assert.match(sections[0], /\n### 無効なジョブ\n/)
+  assert.match(sections[2], /^## グループ 3\n\n### 環境変数\n/)
   assert.ok(sections[2].endsWith('| A | `2` |\n'))
   assert.doesNotMatch(sections[2], /ジョブ/)
 })

@@ -16,6 +16,8 @@ function escapeText(value: string) {
 
 export function markdown(data: Crontab) {
   const lines = ['# Crontab', '']
+  const grouped = data.sections.length > 1
+  const tableHeading = grouped ? '###' : '##'
   function row(cells: string[]) {
     lines.push(`| ${cells.join(' | ')} |`)
   }
@@ -23,7 +25,7 @@ export function markdown(data: Crontab) {
   let activeNumber = 0
   let disabledNumber = 0
   function table(title: string, jobs: Job[], offset: number) {
-    lines.push(`## ${title}`, '')
+    lines.push(`${tableHeading} ${title}`, '')
     const headers = ['No.', '説明', 'スケジュール']
     if (data.system) headers.push('ユーザー')
     headers.push('コマンド')
@@ -42,9 +44,9 @@ export function markdown(data: Crontab) {
   }
 
   for (const [index, { variables, jobs, disabled }] of data.sections.entries()) {
-    if (index > 0) lines.push('---', '')
+    if (grouped) lines.push(`## グループ ${index + 1}`, '')
     if (variables.length) {
-      lines.push('## 環境変数', '', '| 変数名 | 値 |', '| --- | --- |')
+      lines.push(`${tableHeading} 環境変数`, '', '| 変数名 | 値 |', '| --- | --- |')
       for (const [name, value] of variables) row([name, code(value)])
       lines.push('')
     }
