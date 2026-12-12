@@ -6,4 +6,8 @@ services:
     init: true
     volumes:
       - .:/workspace
+      - codex:/home/node/.codex
     command: sleep infinity
+
+volumes:
+  codex:
