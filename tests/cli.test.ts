@@ -75,6 +75,15 @@ test('--strict は解析警告があると全件を表示し、Markdown を出�
   assert.equal(strict.stderr, plain.stderr)
 })
 
+test('解析できないコメントアウト済みジョブは --strict でも警告にしない', () => {
+  const sample = '# @unknown /scripts/old-job.sh\n# 61 2 * * * /scripts/old-job.sh\n@daily date'
+  const result = cli(sample, '--strict')
+  assert.equal(result.status, 0)
+  assert.equal(result.stderr, '')
+  assert.doesNotMatch(result.stdout, /old|無効なジョブ/)
+  assert.equal(result.stdout, cli('@daily date').stdout)
+})
+
 test('--strict は解析警告がなければ通常の Markdown を出力する', () => {
   const result = cli('', '--strict', file)
   assert.equal(result.status, 0)

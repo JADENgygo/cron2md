@@ -51,6 +51,29 @@ function parseJob(line: string, system: boolean, description: string[]): Job | s
   return { schedule, user: parts[1], command: parts[2], description }
 }
 
+function looksLikeJob(content: string, system: boolean) {
+  const tokens = content.split(/\s+/)
+  const first = tokens[0]
+  if (first.startsWith('@')) {
+    const command = tokens[system ? 2 : 1] ?? ''
+    return (
+      specialSchedules.has(first) ||
+      (/^@[\w-]+$/.test(first) && /^(?:\/|\.\.?\/|~\/)\S/.test(command))
+    )
+  }
+
+  const fields = tokens.slice(0, scheduleFields.length)
+  return (
+    fields.length === scheduleFields.length &&
+    fields.every((field, index) => {
+      const names = scheduleFields[index][2]?.split(' ') ?? []
+      return field
+        .split(/[-,/]/)
+        .every((part) => /^(?:\d+|\*)$/.test(part) || names.includes(part.toLowerCase()))
+    })
+  )
+}
+
 export function parse(text: string, system = false): Crontab {
   let section: Section = { variables: [], jobs: [], disabled: [] }
   const result: Crontab = { system, sections: [section], warnings: [] }
@@ -62,10 +85,13 @@ export function parse(text: string, system = false): Crontab {
       const content = line.slice(1).trim()
       const job = parseJob(content, system, description)
       if (typeof job === 'string') {
-        description.push(content)
-        continue
+        if (!looksLikeJob(content, system)) {
+          description.push(content)
+          continue
+        }
+      } else {
+        section.disabled.push(job)
       }
-      section.disabled.push(job)
     } else if (variable) {
       if (section.jobs.length || section.disabled.length) {
         section = { variables: [], jobs: [], disabled: [] }

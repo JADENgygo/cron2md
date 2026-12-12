@@ -12,6 +12,39 @@ test('環境変数、連続コメント、タブ、無効行', () => {
   assert.equal(data.sections[0].disabled[0].command, 'date')
 })
 
+test.each([
+  '# @unknown /scripts/old-job.sh',
+  '# @unknown ./old-job.sh',
+  '# @daily',
+  '# 61 2 * * MON-FRI /scripts/old-job.sh',
+  '# */0 2 * JAN MON /scripts/old-job.sh',
+])('解析できないジョブ形式のコメントを区切りとして扱う: %s', (comment) => {
+  const data = parse(`# 前の説明\n${comment}\n# 次の説明\n@daily date`)
+  assert.deepEqual(data.sections[0].jobs[0].description, ['次の説明'])
+  assert.deepEqual(data.sections[0].disabled, [])
+  assert.deepEqual(data.warnings, [])
+})
+
+test('通常のコメントと有効な書式の無効ジョブを引き続き読み取る', () => {
+  const data = parse(
+    '# @team review requested\n# @unknown echo hi\n# 予定を毎日確認する\n@daily date\n# 古い処理\n# @hourly date',
+  )
+  assert.deepEqual(data.sections[0].jobs[0].description, [
+    '@team review requested',
+    '@unknown echo hi',
+    '予定を毎日確認する',
+  ])
+  assert.deepEqual(data.sections[0].disabled, [
+    { schedule: '@hourly', command: 'date', description: ['古い処理'] },
+  ])
+})
+
+test('システム形式ではユーザー名の後のパスを判定に使う', () => {
+  const data = parse('# @unknown root /scripts/old-job.sh\n@daily root date', true)
+  assert.deepEqual(data.sections[0].jobs[0].description, [])
+  assert.deepEqual(data.warnings, [])
+})
+
 test('システム形式のユーザー列と不正行', () => {
   const data = parse(
     '@reboot root echo ok\n60 * * * * root date\n@weekly root\n0 0 * * * nobody date',
