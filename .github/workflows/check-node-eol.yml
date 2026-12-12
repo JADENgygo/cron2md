@@ -1,0 +1,73 @@
+name: Check Node.js support dates
+
+on:
+  schedule:
+    - cron: '15 0 * * 1'
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: check-node-eol
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/github-script@v8
+        with:
+          script: |
+            const { readFileSync } = require('node:fs')
+            const { engines } = JSON.parse(readFileSync('package.json', 'utf8'))
+            const supportedMajors = engines.node.split(' || ').map((range) => {
+              const match = /^\^(\d+)\.0\.0$/.exec(range)
+              if (!match) throw new Error('Unexpected engines.node range: ' + range)
+              return match[1]
+            })
+
+            const response = await fetch(
+              'https://raw.githubusercontent.com/nodejs/Release/main/schedule.json',
+              { signal: AbortSignal.timeout(15000) },
+            )
+            if (!response.ok) throw new Error('Node.js release schedule HTTP ' + response.status)
+            const schedule = await response.json()
+            const today = Date.parse(new Date().toISOString().slice(0, 10))
+            const deadline = today + 60 * 86400000
+            const { owner, repo } = context.repo
+            const due = []
+
+            for (const major of supportedMajors) {
+              const end = schedule['v' + major]?.end
+              const endTime = typeof end === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(end)
+                ? Date.parse(end)
+                : NaN
+              if (!Number.isFinite(endTime)) throw new Error('Missing support end date for Node.js ' + major)
+              if (endTime <= deadline) due.push({ major, end })
+            }
+
+            if (!due.length) return
+            const issues = await github.paginate(github.rest.issues.listForRepo, {
+              owner, repo, state: 'all', per_page: 100,
+            })
+            for (const { major, end } of due) {
+              const marker = '<!-- node-eol:v' + major + ' -->'
+              if (issues.some((issue) => !issue.pull_request && issue.body?.includes(marker))) continue
+              await github.rest.issues.create({
+                owner,
+                repo,
+                title: 'Node.js ' + major + ' のサポート対象を見直す',
+                body: [
+                  marker,
+                  '',
+                  'Node.js ' + major + ' の公式サポート終了日は ' + end + ' です。',
+                  '',
+                  '- [ ] この系列をサポート対象から外す時期を決める。',
+                  '- [ ] README、`engines.node`、CI のテスト対象を更新する。',
+                  '',
+                  '[Node.js 公式リリース日程](https://github.com/nodejs/Release/blob/main/schedule.json)',
+                ].join('\n'),
+              })
+            }

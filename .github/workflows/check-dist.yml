@@ -27,6 +27,20 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: git diff --exit-code -- dist/index.js
+  test-dist:
+    needs: check-dist
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: ['24.0.0', '26.0.0']
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+      - run: npm ci
       - name: Test distribution CLI
         run: npm test -- tests/cli.test.ts
         env:
