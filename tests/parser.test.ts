@@ -12,6 +12,60 @@ test("環境変数、連続コメント、タブ、無効行", () => {
   assert.equal(data.sections[0].disabled[0].command, "date");
 });
 
+test("行頭のインデントと欄の区切りを読み飛ばし、コマンドの末尾を保持する", () => {
+  const command = "echo x\\ ";
+  const data = parse(
+    [` \t@daily\t${command}`, " 0 0 * * * \techo x \t", "@hourly date"].join(
+      "\r\n",
+    ),
+  );
+  assert.deepEqual(data.warnings, []);
+  assert.deepEqual(
+    data.sections[0].jobs.map((job) => job.command),
+    [command, "echo x \t", "date"],
+  );
+});
+
+test("システム形式の有効なジョブと無効なジョブでコマンドの末尾を保持する", () => {
+  const data = parse(
+    "\t@daily\troot \techo active \t\r\n # \t0 0 * * * nobody\techo disabled\t \r\n",
+    true,
+  );
+  const { jobs, disabled } = data.sections[0];
+  assert.deepEqual(data.warnings, []);
+  assert.deepEqual(jobs, [
+    {
+      schedule: "@daily",
+      user: "root",
+      command: "echo active \t",
+      description: [],
+    },
+  ]);
+  assert.deepEqual(disabled, [
+    {
+      schedule: "0 0 * * *",
+      user: "nobody",
+      command: "echo disabled\t ",
+      description: [],
+    },
+  ]);
+});
+
+test.each([
+  [false, "@daily", "0 0 * * *", "にコマンドがありません"],
+  [true, "@daily root", "0 0 * * * root", "にユーザー名とコマンドが必要です"],
+])(
+  "コマンド欄が空白だけの場合も欠落として扱う（システム形式 %s）",
+  (system, special, standard, reason) => {
+    const data = parse(` \t\r\n${special} \t\r\n${standard}\t \r\n`, system);
+    assert.deepEqual(data.sections[0].jobs, []);
+    assert.deepEqual(data.warnings, [
+      { line: 2, reason },
+      { line: 3, reason },
+    ]);
+  },
+);
+
 test.each([
   "# @unknown /scripts/old-job.sh",
   "# @unknown ./old-job.sh",

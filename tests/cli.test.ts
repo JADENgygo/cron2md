@@ -59,6 +59,14 @@ test("標準入力の結果を標準出力だけに書き出す", () => {
   assert.equal(result.stderr, "");
 });
 
+test("コマンド末尾のエスケープされた空白とタブを Markdown に保持する", () => {
+  const result = cli("@daily echo x\\ \r\n# @hourly echo disabled\t\r\n");
+  assert.equal(result.status, 0);
+  assert.equal(result.stderr, "");
+  assert.ok(result.stdout.includes("`echo x\\ `"));
+  assert.ok(result.stdout.includes("`echo disabled\t`"));
+});
+
 test("--strict は解析警告があると全件を表示し、Markdown を出力しない", () => {
   const sample = `61 * * * * echo skipped\n${input}\n@daily`;
   const plain = cli(sample);

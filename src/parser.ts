@@ -73,7 +73,9 @@ export function parse(text: string, system = false): Crontab {
   const result: Crontab = { system, sections: [section], warnings: [] };
   let description: string[] = [];
   for (const [index, raw] of text.split(/\r?\n/).entries()) {
-    const line = raw.trim();
+    const trimmedEnd = raw.trimEnd();
+    const line = trimmedEnd.trimStart();
+    const trailingWhitespace = raw.slice(trimmedEnd.length);
     const variable = /^([a-zA-Z_]\w*)\s*=\s*(.*)$/.exec(line);
     if (line.startsWith("#")) {
       const content = line.slice(1).trim();
@@ -84,7 +86,10 @@ export function parse(text: string, system = false): Crontab {
           continue;
         }
       } else {
-        section.disabled.push(job);
+        section.disabled.push({
+          ...job,
+          command: job.command + trailingWhitespace,
+        });
       }
     } else if (variable) {
       if (section.jobs.length || section.disabled.length) {
@@ -96,7 +101,11 @@ export function parse(text: string, system = false): Crontab {
       const job = parseJob(line, system, description);
       if (typeof job === "string")
         result.warnings.push({ line: index + 1, reason: job });
-      else section.jobs.push(job);
+      else
+        section.jobs.push({
+          ...job,
+          command: job.command + trailingWhitespace,
+        });
     }
     description = [];
   }
