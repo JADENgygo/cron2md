@@ -4,9 +4,21 @@ crontab を GitHub Flavored Markdown の表に変換します。
 
 ## 使い方
 
+テキストファイルを変換して表示します。
+
 ```sh
 npx https://github.com/JADENgygo/cron2md crontab.txt
+```
+
+現在のユーザーの crontab を Markdown ファイルに保存します。
+
+```sh
 crontab -l | npx https://github.com/JADENgygo/cron2md > crontab.md
+```
+
+システムの crontab を変換して表示します。
+
+```sh
 npx https://github.com/JADENgygo/cron2md --system /etc/crontab
 ```
 
