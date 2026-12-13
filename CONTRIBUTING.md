@@ -53,6 +53,11 @@ MAILTO="unterminated
 
 #### 出力例
 
+<table>
+<tr><th>Markdown</th><th>プレビュー</th></tr>
+<tr>
+<td valign="top">
+
 ````markdown
 # Crontab
 
@@ -86,6 +91,45 @@ MAILTO="unterminated
 | ---: | --- | --- | --- |
 | 2 |  | `@daily` | `echo two` |
 ````
+
+</td>
+<td valign="top">
+
+# Crontab
+
+## グループ 1
+
+### 環境変数
+
+```text
+SHELL=/bin/sh
+MAILTO="team1"
+MAILTO="team2"
+```
+
+### ジョブ一覧
+
+| No. | 説明 | スケジュール | コマンド |
+| ---: | --- | --- | --- |
+| 1 |  | `@daily` | `echo one` |
+
+## グループ 2
+
+### 環境変数
+
+```text
+MAILTO="unterminated
+```
+
+### ジョブ一覧
+
+| No. | 説明 | スケジュール | コマンド |
+| ---: | --- | --- | --- |
+| 2 |  | `@daily` | `echo two` |
+
+</td>
+</tr>
+</table>
 
 ### スケジュールの書式
 
