@@ -1,7 +1,34 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { test } from "vitest";
-import { readFileSync } from "node:fs";
+import { afterEach, test } from "vitest";
+import {
+  closeSync,
+  existsSync,
+  linkSync,
+  mkdtempSync,
+  openSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const directories: string[] = [];
+
+function temporaryDirectory() {
+  const directory = mkdtempSync(join(tmpdir(), "cron2md-cli-"));
+  directories.push(directory);
+  return directory;
+}
+
+afterEach(() => {
+  for (const directory of directories.splice(0)) {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
 
 const testDist = process.env.CRON2MD_TEST_DIST === "1";
 const runBinDirectly = testDist && process.platform !== "win32";
@@ -313,5 +340,141 @@ test("ヘルプを表示する", () => {
   assert.match(result.stdout, /--describe\s+スケジュール/);
   assert.match(result.stdout, /--strict\s+解析警告/);
   assert.match(result.stdout, /--title TEXT\s+Markdown の先頭見出し/);
+  assert.match(result.stdout, /--output FILE\s+変換成功後/);
   assert.equal(result.stderr, "");
 });
+
+test.each([false, true])(
+  "--output は既存ファイルの有無 %s で保存する",
+  (existing) => {
+    const directory = temporaryDirectory();
+    const output = join(directory, "crontab.md");
+    if (existing) writeFileSync(output, "previous");
+    const result = cli("", "--output", output, file);
+    assert.equal(result.status, 0);
+    assert.equal(result.stdout, "");
+    assert.equal(result.stderr, "");
+    assert.equal(readFileSync(output, "utf8"), expected);
+    assert.deepEqual(readdirSync(directory), ["crontab.md"]);
+  },
+);
+
+test("--output は標準入力と既存の表示オプションを扱う", () => {
+  const output = join(temporaryDirectory(), "crontab.md");
+  const options = ["--mask", "--describe", "--active-only", "--title", "一覧"];
+  const result = cli(input, ...options, "--strict", "--output", output, "-");
+  assert.equal(result.status, 0);
+  assert.equal(result.stdout, "");
+  assert.equal(result.stderr, "");
+  assert.equal(readFileSync(output, "utf8"), cli(input, ...options).stdout);
+});
+
+test.each([false, true])(
+  "--output は失敗時に既存ファイルの有無 %s を保つ",
+  (existing) => {
+    const directory = temporaryDirectory();
+    const output = join(directory, "crontab.md");
+    if (existing) writeFileSync(output, "previous");
+    const failures = [
+      cli("bad", "--strict", "--output", output),
+      cli("", "--output", output, join(directory, "missing.cron")),
+      cli(input, "--title", "", "--output", output),
+    ];
+    for (const result of failures) {
+      assert.equal(result.status, 1);
+      assert.equal(result.stdout, "");
+      assert.notEqual(result.stderr, "");
+    }
+    assert.equal(existsSync(output), existing);
+    if (existing) assert.equal(readFileSync(output, "utf8"), "previous");
+    assert.deepEqual(readdirSync(directory), existing ? ["crontab.md"] : []);
+  },
+);
+
+test("--output は strict 未指定なら警告があっても正常な行を保存する", () => {
+  const output = join(temporaryDirectory(), "crontab.md");
+  const result = cli(`bad\n${input}`, "--output", output);
+  assert.equal(result.status, 0);
+  assert.equal(result.stdout, "");
+  assert.match(result.stderr, /1 行目/);
+  assert.equal(readFileSync(output, "utf8"), expected);
+});
+
+test("--output - は標準出力に書き出す", () => {
+  const result = cli(input, "--output", "-");
+  assert.equal(result.status, 0);
+  assert.equal(result.stdout, expected);
+  assert.equal(result.stderr, "");
+});
+
+test("--output は空入力も正常な一覧として保存する", () => {
+  const output = join(temporaryDirectory(), "crontab.md");
+  writeFileSync(output, "previous");
+  const result = cli("", "--strict", "--output", output);
+  assert.equal(result.status, 0);
+  assert.equal(result.stdout, "");
+  assert.equal(readFileSync(output, "utf8"), cli("").stdout);
+});
+
+test.each(["", "   "])("--output %j を拒否する", (output) => {
+  const result = cli(input, "--output", output);
+  assert.equal(result.status, 1);
+  assert.equal(result.stdout, "");
+  assert.match(result.stderr, /--output に空の値や空白だけの値/);
+});
+
+test("--output の保存先引数は必須とする", () => {
+  const result = cli(input, "--output");
+  assert.equal(result.status, 1);
+  assert.equal(result.stdout, "");
+  assert.match(result.stderr, /--output/);
+});
+
+test.each(["same", "hardlink", "symlink", "dangling"])(
+  "--output は入力の破壊やリンクの置き換えを拒否する: %s",
+  (kind) => {
+    const directory = temporaryDirectory();
+    const source = join(directory, "source.cron");
+    const output = kind === "same" ? source : join(directory, "output.md");
+    writeFileSync(source, input);
+    if (kind === "hardlink") linkSync(source, output);
+    if (kind === "symlink") symlinkSync(source, output);
+    if (kind === "dangling") symlinkSync(join(directory, "missing"), output);
+    const result = cli("", "--output", output, source);
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, /同じファイル|通常のファイル/);
+    assert.equal(readFileSync(source, "utf8"), input);
+  },
+);
+
+test("--output は標準入力の実体と同じファイルへの保存を拒否する", () => {
+  const source = join(temporaryDirectory(), "source.cron");
+  writeFileSync(source, input);
+  const descriptor = openSync(source, "r");
+  try {
+    const result = spawnSync(executable, [...entryArgs, "--output", source], {
+      stdio: [descriptor, "pipe", "pipe"],
+      encoding: "utf8",
+    });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /同じファイル/);
+    assert.equal(readFileSync(source, "utf8"), input);
+  } finally {
+    closeSync(descriptor);
+  }
+});
+
+test.each(["directory", "missing-parent"])(
+  "--output の不正な保存先を拒否する: %s",
+  (kind) => {
+    const directory = temporaryDirectory();
+    const output =
+      kind === "directory" ? directory : join(directory, "missing", "out.md");
+    const result = cli(input, "--output", output);
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, "");
+    assert.notEqual(result.stderr, "");
+    assert.deepEqual(readdirSync(directory), []);
+  },
+);
