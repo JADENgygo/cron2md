@@ -3,26 +3,26 @@ import { test } from "vitest";
 import { parse } from "../src/parser";
 
 test.each([
-  ['"hello world"', "hello world"],
-  ["' hello\tworld '", " hello\tworld "],
-  ['""', ""],
-  ["''", ""],
-  ["/bin/sh", "/bin/sh"],
-  ["'\"x\"'", '"x"'],
-  ['"can\'t"', "can't"],
-  ['a"b', 'a"b'],
-  ['"x', '"x'],
-  ['"a"b"', '"a"b"'],
-])("環境変数の値 %s を解析する", (input, expected) => {
+  '"hello world"',
+  "' hello\tworld '",
+  '""',
+  "''",
+  "/bin/sh",
+  "'\"x\"'",
+  '"can\'t"',
+  'a"b',
+  '"x',
+  '"a"b"',
+])("環境変数の値 %s を解析する", (input) => {
   const data = parse(`VAR = ${input}`);
-  assert.deepEqual(data.sections[0].variables, [["VAR", expected]]);
+  assert.deepEqual(data.sections[0].variables, [`VAR = ${input}`]);
 });
 
 test("環境変数、連続コメント、タブ、無効行", () => {
   const data = parse(
     "SHELL = /bin/sh\r\n# one\n# two\n*/5\t0,3 1-5 JAN MON-FRI echo  hi # ok\n# @daily date",
   );
-  assert.deepEqual(data.sections[0].variables, [["SHELL", "/bin/sh"]]);
+  assert.deepEqual(data.sections[0].variables, ["SHELL = /bin/sh"]);
   assert.deepEqual(data.sections[0].jobs[0].description, ["one", "two"]);
   assert.equal(data.sections[0].jobs[0].command, "echo  hi # ok");
   assert.equal(data.sections[0].disabled[0].command, "date");
@@ -171,6 +171,64 @@ test("空入力はジョブも警告も返さない", () => {
   });
 });
 
+test("定義を引用符や名前の正誤で検証せず、空白と重複を保持する", () => {
+  const definitions = [
+    ' \t"NAME" = "unterminated \t',
+    "NAME=",
+    "NAME=x",
+    "other-name='x'",
+    "'two words'=value",
+  ];
+  const data = parse([...definitions, "0 0 * * * env NAME=x run"].join("\r\n"));
+  assert.deepEqual(data.warnings, []);
+  assert.deepEqual(data.sections[0].variables, definitions);
+  assert.equal(data.sections[0].jobs[0].command, "env NAME=x run");
+});
+
+test.each([
+  "0~30 2 * * *",
+  "~ 2 * * *",
+  "~30 2 * * *",
+  "30~ 2 * * *",
+  "5,10~20 2 * JAN~MAR MON~FRI",
+])("%s のランダム指定を原文で保持する", (schedule) => {
+  const data = parse(`${schedule} run\n# ${schedule} old`);
+  assert.deepEqual(data.warnings, []);
+  assert.equal(data.sections[0].jobs[0].schedule, schedule);
+  assert.equal(data.sections[0].disabled[0].schedule, schedule);
+});
+
+test.each([
+  "30~10 2 * * *",
+  "0~60 2 * * *",
+  "0~~30 2 * * *",
+  "0~30/2 2 * * *",
+  "0~x 2 * * *",
+])("%s の不正なランダム指定を警告する", (schedule) => {
+  assert.equal(parse(`${schedule} run`).warnings.length, 1);
+});
+
+test.each([false, true])(
+  "ログ抑制指定を有効・無効ジョブで保持する（システム形式 %s）",
+  (system) => {
+    const user = system ? "root " : "";
+    const data = parse(`-0 2 * * * ${user}run\n# -@daily ${user}old`, system);
+    assert.deepEqual(data.warnings, []);
+    assert.equal(data.sections[0].jobs[0].schedule, "-0 2 * * *");
+    assert.equal(data.sections[0].jobs[0].command, "run");
+    assert.equal(data.sections[0].disabled[0].schedule, "-@daily");
+  },
+);
+
+test("コマンド内の Unicode 空白と単独 CR の行区切りを保持する", () => {
+  const data = parse("@daily \u00a0tool\u2028arg\r@hourly date\r");
+  assert.deepEqual(data.warnings, []);
+  assert.deepEqual(
+    data.sections[0].jobs.map((job) => job.command),
+    ["\u00a0tool\u2028arg", "date"],
+  );
+});
+
 const fields = [
   { name: "分", min: 0, max: 59 },
   { name: "時", min: 0, max: 23 },
@@ -185,7 +243,8 @@ fields.forEach(({ name, min, max }, index) => {
     parts[index] = String(value);
     const schedule = parts.join(" ");
     const data = parse(`${schedule} date`);
-    const valid = value === min || value === max;
+    const valid =
+      value === min || value === max || (index === 0 && value === -1);
     assert.deepEqual(
       data.sections[0].jobs.map((job) => job.schedule),
       valid ? [schedule] : [],
@@ -222,14 +281,7 @@ test("初回定義前のジョブと連続する変数、再定義を順に保�
   );
   assert.deepEqual(
     data.sections.map((s) => s.variables),
-    [
-      [],
-      [
-        ["SHELL", "/bin/sh"],
-        ["MAILTO", "team1"],
-      ],
-      [["MAILTO", "team2"]],
-    ],
+    [[], ["SHELL=/bin/sh", "MAILTO=team1"], ["MAILTO=team2"]],
   );
   assert.deepEqual(
     data.sections.map((s) => s.jobs.map((j) => j.command)),

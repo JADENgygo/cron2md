@@ -17,13 +17,18 @@ test.each([0, 1, 2, 3, 4])(
     const input = `DEMO=${value}\n@daily printf ${value}\n# @hourly printf ${value}`;
     const result = parseGfm(markdown(parse(input)));
     const tables = result.children.filter((node) => node.type === "Table");
-    assert.equal(tables.length, 3);
+    assert.equal(tables.length, 2);
 
-    const expected = [value, `printf ${value}`, `printf ${value}`];
+    const definition = result.children.find(
+      (node) => node.type === "CodeBlock",
+    );
+    assert.ok(definition && "value" in definition);
+    assert.equal(definition.value, `DEMO=${value}`);
+    const expected = [`printf ${value}`, `printf ${value}`];
     for (const [index, table] of tables.entries()) {
       assert.equal(table.children.length, 2);
       const row = table.children[1];
-      assert.equal(row.children.length, index === 0 ? 2 : 4);
+      assert.equal(row.children.length, 4);
       const cell = row.children.at(-1);
       assert.ok(cell);
       if (backslashes === 0) {
@@ -51,13 +56,12 @@ test.each([0, 1, 2, 3, 4])(
   },
 );
 
-test("通常名とアンダースコア付きの環境変数名をコード表示する", () => {
+test("環境変数の原文をコードブロックに表示する", () => {
   const md = markdown(parse("SHELL=/bin/sh\n__ENV__=demo"));
-  assert.ok(md.includes("| `SHELL` | `/bin/sh` |\n"));
-  assert.ok(md.includes("| `__ENV__` | `demo` |\n"));
+  assert.ok(md.includes("```text\nSHELL=/bin/sh\n__ENV__=demo\n```"));
 });
 
-test("README の変換例と末尾の改行まで一致する", () => {
+test("開発版の変換例と末尾の改行まで一致する", () => {
   const input = readFileSync("tests/fixtures/crontab.txt", "utf8");
   const expected = readFileSync("tests/fixtures/expected.md.txt", "utf8");
   assert.equal(markdown(parse(input)), expected);
@@ -93,36 +97,31 @@ test("環境変数の適用範囲を見出しで区切り、ジョブ番号を�
   assert.doesNotMatch(sections[2], /team1|設定元/);
   assert.match(
     sections[2],
-    /^## グループ 3\n\n### 環境変数\n\n\| 変数名 \| 値 \|\n\| --- \| --- \|\n\| `SHELL` \| `\/bin\/sh` \|\n\| `MAILTO` \| `team2` \|\n\n### ジョブ一覧/,
+    /^## グループ 3\n\n### 環境変数\n\n```text\nMAILTO=team2\n```\n\n### ジョブ一覧/,
   );
   assert.ok(sections[2].includes("| 3 |  | `@daily` | `two` |"));
 });
 
-test("引用符付きの値をグループ間で継承し、引用符付きの空文字で上書きする", () => {
+test("重複定義と空値を原文のまま保持し、グループ間で複製しない", () => {
   const md = markdown(
     parse('A=old\nA=\'last\'\nB="keep"\n@daily one\nA=""\n@hourly two'),
   );
-  const sections = md.split(/\n\n(?=## グループ )/);
-  assert.doesNotMatch(md, /old/);
-  assert.match(sections[1], /\| `A` \| `last` \|\n\| `B` \| `keep` \|/);
-  assert.ok(sections[2].includes("| `A` |  |\n| `B` | `keep` |"));
-  assert.doesNotMatch(sections[2], /last/);
+  const sections = md
+    .slice("# Crontab\n\n".length)
+    .split(/\n\n(?=## グループ )/);
+  assert.ok(sections[0].includes("A=old\nA='last'\nB=\"keep\""));
+  assert.ok(sections[1].includes('```text\nA=""\n```'));
+  assert.doesNotMatch(sections[1], /old|last|keep/);
 });
 
-test.each([" x ", "  ", " a|b ", " a\\|b "])(
-  "引用符付きの環境変数を Markdown にしても空白を保持する: %j",
+test.each([" x ", "  ", " a|b ", " a\\|b ", "```\n", "<script>&`"])(
+  "定義行の引用符、空白、Markdown 記号を保持する: %j",
   (value) => {
-    const result = parseGfm(markdown(parse(`VAR="${value}"`)));
-    const table = result.children.find((node) => node.type === "Table");
-    assert.ok(table);
-    const cell = table.children[1].children[1];
-    assert.equal(
-      cell.children
-        .filter((node) => node.type !== "Html")
-        .map((node) => ("value" in node ? node.value : ""))
-        .join(""),
-      value,
-    );
+    const input = ` \tVAR = "${value.replaceAll("\n", "")}" \t`;
+    const result = parseGfm(markdown(parse(input)));
+    const block = result.children.find((node) => node.type === "CodeBlock");
+    assert.ok(block && "value" in block);
+    assert.equal(block.value, input);
   },
 );
 
@@ -142,6 +141,6 @@ test("無効なジョブもグループごとに表示し、末尾の変数に�
   assert.ok(sections[1].includes("| 2 |  | `@daily` | `root` | `new` |"));
   assert.match(sections[0], /\n### 無効なジョブ\n/);
   assert.match(sections[2], /^## グループ 3\n\n### 環境変数\n/);
-  assert.ok(sections[2].endsWith("| `A` | `2` |\n"));
+  assert.ok(sections[2].endsWith("```text\nA=2\n```\n"));
   assert.doesNotMatch(sections[2], /ジョブ/);
 });

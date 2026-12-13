@@ -30,19 +30,22 @@ export function expandField(field: string, fieldIndex: number) {
 
   for (const part of field.split(",")) {
     const [range, stride, ...extra] = part.split("/");
+    const random = range.includes("~");
     const step = stride === undefined ? 1 : Number(stride);
     if (extra.length || (stride !== undefined && !/^\d+$/.test(stride))) return;
     if (!Number.isSafeInteger(step) || step < 1) return;
-    const [from, to, ...ends] = range.split("-");
+    const [from, to, ...ends] = range.split(random ? "~" : "-");
     if (
       ends.length ||
+      (random && stride !== undefined) ||
       (stride !== undefined && range !== "*" && to === undefined)
     )
       return;
-    const first = range === "*" ? min : number(from);
-    let last = range === "*" ? max : number(to ?? from);
+    const first = range === "*" || (random && !from) ? min : number(from);
+    let last = range === "*" || (random && !to) ? max : number(to ?? from);
     if (first < min || first > max || last < min || last > max) return;
-    const rangeEndsOnSunday = fieldIndex === 4 && last === 0 && first > last;
+    const rangeEndsOnSunday =
+      !random && fieldIndex === 4 && last === 0 && first > last;
     if (rangeEndsOnSunday) last = 7;
     if (first > last) return;
     for (let value = first; value <= last; value += step) values.add(value);
@@ -83,10 +86,13 @@ function describeTime(minutes: number[], hours: number[]) {
 }
 
 export function describeSchedule(schedule: string): string | undefined {
+  schedule = schedule.replace(/^-/, "");
   if (schedule.startsWith("@")) return specialSchedules.get(schedule);
 
   const fields = schedule.split(/\s+/);
   if (fields.length !== scheduleFields.length) return;
+  if (schedule.includes("~") || /-(?:0|sun)(?:\/\d+)?(?:,|$)/i.test(fields[4]))
+    return;
   const [minutes, hours, days, months, weekdayValues] = fields.map(expandField);
   if (!minutes || !hours || !days || !months || !weekdayValues) return;
   const [, , day, month, weekday] = fields;

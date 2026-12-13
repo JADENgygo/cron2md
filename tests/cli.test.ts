@@ -100,6 +100,34 @@ test("--strict は解析警告がなければ通常の Markdown を出力する"
   assert.equal(result.stderr, "");
 });
 
+test("--strict は定義の値を検証せず、--mask は引用符付きの名前でも値を伏せる", () => {
+  const definitions = [
+    ' \t"TOKEN" = "SampleUnclosed',
+    "TOKEN=SampleAgain",
+    "EMPTY=",
+  ];
+  const sample = [
+    ...definitions,
+    "-0~30 2 * * * echo active",
+    "# -@daily echo hidden",
+  ].join("\n");
+  const plain = cli(sample, "--strict", "--describe");
+  assert.equal(plain.status, 0);
+  assert.equal(plain.stderr, "");
+  assert.ok(plain.stdout.includes(definitions.join("\n")));
+  assert.match(plain.stdout, /`-0~30 2 \* \* \*` \| `echo active`/);
+  assert.doesNotMatch(plain.stdout, /`-0~30 2 \* \* \*`<br>/);
+  const masked = cli(sample, "--strict", "--mask", "--active-only");
+  assert.equal(masked.status, 0);
+  assert.equal(masked.stderr, "");
+  assert.doesNotMatch(masked.stdout, /SampleUnclosed|SampleAgain|echo hidden/);
+  assert.ok(
+    masked.stdout.includes(
+      ' \t"TOKEN" = ［非表示］\nTOKEN=［非表示］\nEMPTY=［非表示］',
+    ),
+  );
+});
+
 test("--mask はすべての環境変数の値だけを伏せる", () => {
   const sample = [
     "DEMO_FIRST='SampleValueOne'",
@@ -126,15 +154,9 @@ test("--mask はすべての環境変数の値だけを伏せる", () => {
   assert.equal(
     masked.stdout,
     plain.stdout
-      .replaceAll(
-        "| `DEMO_FIRST` | `SampleValueOne` |",
-        "| `DEMO_FIRST` | `［非表示］` |",
-      )
-      .replace(
-        "| `DEMO_SECOND` | `SampleValueTwo` |",
-        "| `DEMO_SECOND` | `［非表示］` |",
-      )
-      .replace("| `DEMO_EMPTY` |  |", "| `DEMO_EMPTY` | `［非表示］` |"),
+      .replaceAll("DEMO_FIRST='SampleValueOne'", "DEMO_FIRST=［非表示］")
+      .replace('DEMO_SECOND="SampleValueTwo"', "DEMO_SECOND=［非表示］")
+      .replace('DEMO_EMPTY=""', "DEMO_EMPTY=［非表示］"),
   );
 });
 
@@ -156,13 +178,10 @@ test("--active-only は無効なジョブを省き、有効なジョブと環境
     "## グループ 1",
     "## グループ 2",
   ]);
-  assert.equal(
-    active.stdout.match(/^\| `SHELL` \| `\/bin\/sh` \|$/gm)?.length,
-    2,
-  );
+  assert.equal(active.stdout.match(/^SHELL=\/bin\/sh$/gm)?.length, 1);
   assert.match(
     active.stdout,
-    /\| `MAILTO` \| `first` \|[\s\S]*\| 1 \|.*`echo first`[\s\S]*\| `MAILTO` \| `second` \|[\s\S]*\| 2 \|.*`echo second`/,
+    /MAILTO=first[\s\S]*\| 1 \|.*`echo first`[\s\S]*MAILTO=second[\s\S]*\| 2 \|.*`echo second`/,
   );
   const plain = cli(sample);
   assert.equal(plain.status, 0);
@@ -175,8 +194,8 @@ test("--active-only は無効なジョブを省き、有効なジョブと環境
   assert.equal(
     masked.stdout,
     active.stdout
-      .replace(/(\| `MAILTO` \| )`(?:first|second)`/g, "$1`［非表示］`")
-      .replaceAll("| `SHELL` | `/bin/sh` |", "| `SHELL` | `［非表示］` |"),
+      .replace(/MAILTO=(?:first|second)/g, "MAILTO=［非表示］")
+      .replaceAll("SHELL=/bin/sh", "SHELL=［非表示］"),
   );
 });
 
@@ -217,10 +236,7 @@ test("--describe は元の式を残して日本語の説明を添える", () => 
         "`0 9 1 * MON`",
         "`0 9 1 * MON`<br>毎月1日、または毎週月曜の 09:00",
       )
-      .replace(
-        "`0 9 * * FRI-SUN`",
-        "`0 9 * * FRI-SUN`<br>日曜、金曜と土曜の 09:00",
-      )
+      .replace("`0 9 * * FRI-SUN`", "`0 9 * * FRI-SUN`")
       .replace("`@daily`", "`@daily`<br>毎日 00:00"),
   );
   assert.doesNotMatch(

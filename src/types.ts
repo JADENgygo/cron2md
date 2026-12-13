@@ -6,7 +6,7 @@ export interface Job {
 }
 
 export interface Section {
-  variables: [string, string][];
+  variables: string[];
   jobs: Job[];
   disabled: Job[];
 }

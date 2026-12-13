@@ -1,4 +1,5 @@
 import { describeSchedule } from "./schedule";
+import { variableDefinition } from "./parser";
 import type { Crontab, Job } from "./types";
 
 const markdownPunctuation = /[!-/:-@[-\x60{-~]/g;
@@ -86,21 +87,25 @@ export function markdown(
     lines.push("");
   }
 
-  const effectiveVariables = new Map<string, string>();
   for (const [index, { variables, jobs, disabled }] of sections.entries()) {
     if (grouped) lines.push(`## グループ ${index + 1}`, "");
-    for (const [name, value] of variables) effectiveVariables.set(name, value);
-    if (effectiveVariables.size) {
+    if (variables.length) {
+      const definitions = variables.map((line) =>
+        maskVariables ? line.replace(variableDefinition, "$1［非表示］") : line,
+      );
+      const content = definitions.join("\n");
+      let width = 3;
+      for (const run of content.matchAll(/`+/g))
+        width = Math.max(width, run[0].length + 1);
+      const fence = "`".repeat(width);
       lines.push(
         `${tableHeading} 環境変数`,
         "",
-        "| 変数名 | 値 |",
-        "| --- | --- |",
+        `${fence}text`,
+        content,
+        fence,
+        "",
       );
-      for (const [name, value] of effectiveVariables) {
-        row([code(name), code(maskVariables ? "［非表示］" : value)]);
-      }
-      lines.push("");
     }
 
     if (jobs.length || (!activeOnly && sections.length === 1)) {

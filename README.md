@@ -6,6 +6,8 @@ crontab を GitHub Flavored Markdown の表に変換します。
 
 対応する Node.js は 24 系と 26 系です。
 
+この README の実行例は公開版 `v0.1.0` 用です。開発版では Cronie・Vixie 系の書式を扱い、環境変数の定義を原文で表示します。[開発版の仕様](CONTRIBUTING.md#開発版の仕様)を参照してください。
+
 テキストファイルを変換して表示します。
 
 ```sh
