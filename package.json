@@ -1,6 +1,6 @@
 {
   "name": "cron2md",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "crontabをMarkdown形式の表に変換するCLIツール",
   "homepage": "https://github.com/JADENgygo/cron2md#readme",
   "bugs": {
