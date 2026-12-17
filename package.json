@@ -33,7 +33,7 @@
     "esbuild": "^0.28.2",
     "textlint": "^16.1.4",
     "textlint-rule-preset-ja-technical-writing": "^12.1.0",
-    "tsx": "^4.23.15",
+    "tsx": "^4.23.16",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   },
