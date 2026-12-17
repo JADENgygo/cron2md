@@ -17,6 +17,6 @@
 
 ## テストとコード整形
 
-- テストには Vitest を使用する。
-- リントとフォーマットには Biome を使用する。
-- Markdown を変更したら、`npm run lint:docs` を実行し、textlint の `preset-ja-technical-writing` で日本語の文章を検査する。
+- 変更内容に応じたテストを実施する。
+- 変更内容に応じたリントとフォーマットを実施する。
+- Markdown を変更したら、文章のリントとフォーマットを実施する。
