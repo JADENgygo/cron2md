@@ -9,19 +9,23 @@ updates:
   - package-ecosystem: devcontainers
     directory: "/"
     schedule:
-      interval: weekly
+      interval: cron
+      cronjob: "0 0 * * *"
 
   - package-ecosystem: npm
     directory: "/"
     schedule:
-      interval: weekly
+      interval: cron
+      cronjob: "0 0 * * *"
 
   - package-ecosystem: docker-compose
     directory: "/"
     schedule:
-      interval: weekly
+      interval: cron
+      cronjob: "0 0 * * *"
 
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
-      interval: weekly
+      interval: cron
+      cronjob: "0 0 * * *"
