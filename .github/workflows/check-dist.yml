@@ -30,15 +30,11 @@ jobs:
   test-dist:
     needs: check-dist
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        node-version: ['24.0.0', '26.0.0']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
-          node-version: ${{ matrix.node-version }}
+          node-version: '26.0.0'
           cache: npm
       - run: npm ci
       - name: Test distribution CLI

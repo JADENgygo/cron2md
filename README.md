@@ -4,7 +4,7 @@ crontab を GitHub Flavored Markdown の表に変換します。
 
 ## 使い方
 
-対応する Node.js は 24 系と 26 系です。
+対応する Node.js は 26 系のみです。
 
 この README の実行例は `v0.2.0` 用です。[変更履歴](CHANGELOG.md)と[対応する書式の詳細](CONTRIBUTING.md#対応する書式と出力の仕様)を参照してください。
 

@@ -24,7 +24,7 @@
 
 ### 使い方
 
-Node.js 24 系または 26 系が必要です。
+Node.js 26 系が必要です。
 
 ```sh
 npx 'https://github.com/JADENgygo/cron2md#v0.2.0' --strict --output crontab.md crontab.txt

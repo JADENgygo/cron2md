@@ -16,7 +16,7 @@ npm run build
 GitHub 経由の実行にはビルド済みの `dist/index.js` を使用します。変更時は再ビルドして成果物もコミットしてください。
 
 コードを整形するには `npm run format` を実行します。CI では TypeScript の型チェック、Biome のリントと整形チェック、textlint による文書の検査、Vitest のテストを実行します。
-CI はビルド後に配布用の `dist/index.js` を Node.js 24.0.0 と 26.0.0 でテストします。
+CI はビルド後に配布用の `dist/index.js` を Node.js 26.0.0 でテストします。
 対応系列のサポート終了日は毎週月曜の日本時間 9:15 に確認します。終了まで残り60日以下の系列ごとに Issue を作成します。
 
 ## 対応する書式と出力の仕様

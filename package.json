@@ -14,13 +14,13 @@
   "author": "JADENgygo",
   "type": "module",
   "engines": {
-    "node": "^24.0.0 || ^26.0.0"
+    "node": "^26.0.0"
   },
   "scripts": {
     "test": "vitest run",
     "dev": "tsx src/index.ts",
     "typecheck": "tsc --noEmit",
-    "build": "esbuild src/index.ts --bundle --platform=node --format=esm --target=esnext --minify-whitespace --legal-comments=none --outfile=dist/index.js",
+    "build": "esbuild src/index.ts --bundle --platform=node --format=esm --target=node26 --minify-whitespace --legal-comments=none --outfile=dist/index.js",
     "lint": "biome lint src tests",
     "format": "biome format --write src tests",
     "format:check": "biome format src tests",
