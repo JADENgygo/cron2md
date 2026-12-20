@@ -18,7 +18,7 @@ updates:
       interval: cron
       cronjob: "0 0 * * *"
 
-  - package-ecosystem: docker-compose
+  - package-ecosystem: docker
     directory: "/"
     schedule:
       interval: cron
