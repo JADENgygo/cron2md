@@ -31,7 +31,7 @@
     "@textlint/markdown-to-ast": "^16.2.0",
     "@types/node": "^26.6.12",
     "esbuild": "^0.28.2",
-    "textlint": "^16.1.4",
+    "textlint": "^16.2.0",
     "textlint-rule-preset-ja-technical-writing": "^12.1.0",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2",
